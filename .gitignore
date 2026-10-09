@@ -1,0 +1,14 @@
+*.key
+*.priv
+keys/*.private*
+id_ed25519
+id_ed25519.pub
+
+# 工具产生的临时文件
+__pycache__/
+*.pyc
+plugins.json.tmp
+*.tmp
+
+# 本机安全扫描工具的会话状态（与插件源内容无关，不该发布）
+.mimosa/

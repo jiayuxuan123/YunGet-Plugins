@@ -1,0 +1,23 @@
+{
+  "manifestVersion": "1.0",
+  "id": "parser.example-cloud",
+  "name": "Example Cloud Parser",
+  "description": "演示用 JS 插件：把 example:// 链接解析成一条可下载的 https 请求，包含权限声明、文件名清洗与签名校验样例。",
+  "version": "1.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/parser.example-cloud",
+  "license": "MIT",
+  "category": "turbodl-parser",
+  "capabilities": ["dev.turbodl.cap.parser.example"],
+  "protocols": ["example"],
+  "turbodl": {
+    "apiMajor": 1,
+    "requiredApiVersion": "1.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "parser.example-cloud.js"
+  },
+  "extensionPoints": ["turbo.linkParser"],
+  "services": []
+}

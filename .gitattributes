@@ -1,0 +1,8 @@
+# 签名覆盖的是脚本的**原始字节**（见 tools/sign_plugin.py 顶部与 README 第二节）。
+# 所以 Git 绝对不许对这些文件做行尾转换：一旦 CRLF/LF 被改写，sha256 和签名全部失效。
+*.js -text
+
+# 索引与清单统一 LF，保证生成结果稳定、diff 干净。
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
