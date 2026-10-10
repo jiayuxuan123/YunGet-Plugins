@@ -22,6 +22,7 @@
   "plugins": [
     {
       "id": "parser.example-cloud",
+      "level": "js",
       "name": "Example Cloud Parser",
       "summary": "示例插件：example:// 链接 → 一条 https 下载请求（含权限声明、文件名清洗、签名样例）",
       "description": "## 这是什么\n\n一个**能跑通全流程**的示例 JS 插件，用来演示云取插件市场的每一项校验。它把 `example://` 开头的链接解析成一条（且只有一条）可下载的 https 请求。\n\n`example` 不是真实协议，`example.com` 是 IANA 的文档域名，所以它不会真的下载到东西 —— 它的用处是**可读**：从声明权限、自报版本、清洗不可信文件名，到返回请求描述符，整条链路都在一个文件里。\n\n## 支持的写法\n\n| 输入 | 结果 |\n|---|---|\n| `example://share/hello.bin` | `https://example.com/share/hello.bin` |\n| `example://share/hello.bin?name=片子.mp4` | 同上，保存为 `片子.mp4` |\n| `example://share/hello.bin?resolve=1` | 先向「供应商 API」要直链，失败则回退到上面的固定 URL |\n\n## 为什么值得当模板看\n\n- **权限声明**：只声明真正会用的 `http` + `crypto`，对象字面量保持扁平（宿主用一个小扫描器读它，嵌套对象会让权限预览看不到）。\n- **自报版本**：脚本里的 `defineMeta({ id, version })` 必须与 `turbodl-plugin.json`、以及 `plugins.json` 里的版本号逐字相等 —— 这是「版本号受签名保护」的落点：脚本字节被签名覆盖，索引就没法把旧脚本标成新版本。\n- **不可信输入**：文件名来自链接，丢掉路径分隔符、`<>:\"|?*`、控制字符、首尾点/空格与 `..`，但保留中文/空格/括号（用白名单只留 `[A-Za-z0-9._-]` 会把 `片子.mp4` 洗成 `mp4`）；返回的是**文件名而不是路径**（落盘目录由宿主决定）。\n- **边界**：`resolve=1` 的网络请求限制在 3 秒 / 64 KiB，任何异常都回退，不会让一次解析卡住。",

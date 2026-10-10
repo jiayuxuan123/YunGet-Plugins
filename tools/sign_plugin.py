@@ -973,6 +973,10 @@ def _build_index(args, backend, seed: bytes):
 
         plugins.append({
             "id": plugin_id,
+            # 能力级别（P20）：直接由清单的 entry.language 推导，不另开一个要作者填的字段 ——
+            # 那个字段只会与 entry 打架，而两个字段说法不一致时没人知道该信哪个。
+            # "js" → L1（沙箱内、可热加载）；"kotlin" → L2（宿主进程内、需重启才生效）。
+            "level": "js" if (manifest.get("entry") or {}).get("language", "js") == "js" else "native",
             "name": manifest["name"],
             "summary": market.get("summary") or manifest.get("description") or manifest["name"],
             "description": market.get("description") or manifest.get("description") or "",

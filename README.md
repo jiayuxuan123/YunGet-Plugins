@@ -167,6 +167,22 @@ App 添加源时选，并且会**记进每个插件**（装完也能看到它来
 | `community` | 社区自建源，**没有任何核验**；能签名≠可信 | 默认值 |
 | `untrusted` | 来路不明（手动粘贴/导入的文件），加载前要额外提醒 | App 自动标记 |
 
+## 三之二、能力级别（level）
+
+索引里每个条目还有一个 `level` 字段，它与信任等级**不是一回事**：
+
+| `level` | 含义 | 生效时机 |
+|---|---|---|
+| `"js"`（L1） | 跑在应用内 JS 沙箱里 | 可热加载，装上或更新后**立即生效** |
+| `"native"`（L2） | 宿主进程内的 Kotlin/JVM 原生代码，能力与宿主等同、没有沙箱 | **必须重启 App** |
+
+`sign_plugin.py index` 会从 manifest 的 `entry.language` 自动推导（`js` → `"js"`，`kotlin` → `"native"`），
+**不要手写** —— 手写的那份迟早会与 `entry` 对不上。
+
+目前本仓库里的插件全是 L1。L2 的加载机制（原生插件注册 Handler / Backend）尚未在 App 侧落地，
+所以写 `native` 的条目现在装不上 —— 那一档要等 [P16](https://github.com/jiayuxuan123/TurboDL) 完成。
+权威措辞见 [插件安全模型](https://github.com/jiayuxuan123/YunGet/blob/main/docs/PLUGIN-SECURITY.md#能力级别l1--l2)。
+
 签名只回答"这个脚本有没有被改动、是不是那把钥匙发的"，**不回答"作者写得好不好、会不会偷数据"**。
 所以：`community` 源的插件照样会被验签，但用户看到的应该是"未知来源"的提示。
 装之前请把 `permissions` 看清楚 —— 声明了 `http` 就意味着它能上网、能把你的链接发出去。
