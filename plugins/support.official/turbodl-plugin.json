@@ -1,0 +1,43 @@
+{
+  "manifestVersion": "1.0",
+  "id": "support.official",
+  "name": "官方支持入口",
+  "description": "官方支持页内容：赞赏方式与项目链接。装上后「支持开发」页由本插件提供，卸载后回到应用内置兜底。",
+  "version": "1.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/support.official",
+  "license": "MIT",
+  "category": "yung-support",
+  "capabilities": [],
+  "protocols": [],
+  "turbodl": {
+    "apiMajor": 1,
+    "requiredApiVersion": "1.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "support.official.js"
+  },
+  "extensionPoints": [],
+  "services": [],
+  "supportEntries": [
+    {
+      "title": "关于赞赏",
+      "kind": "text",
+      "note": "",
+      "payload": "云取（YunGet）的持续维护与更新依赖大家的支持。可以选择微信赞赏，或到项目主页点一个 Star —— 两者同样感谢。"
+    },
+    {
+      "title": "微信赞赏码",
+      "kind": "image",
+      "note": "截图后在微信「扫一扫」里从相册识别即可",
+      "payload": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/support.official/assets/weixin.png"
+    },
+    {
+      "title": "项目主页",
+      "kind": "link",
+      "note": "源仓库：插件规范、签名工具与发布流程",
+      "payload": "https://github.com/jiayuxuan123/YunGet-Plugins"
+    }
+  ]
+}

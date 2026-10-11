@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-09T10:07:05Z",
+  "generatedAt": "2026-10-11T15:39:32Z",
   "source": {
     "id": "official",
     "name": "云取官方插件源",
@@ -88,6 +88,336 @@
               "turbo.linkParser"
             ],
             "services": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "provider.lanzou",
+      "level": "native",
+      "name": "网盘插件：蓝奏云",
+      "summary": "认领蓝奏云分享链接，解析与取直链走插件通道（蓝奏云解析本身匿名可用），不可用时自动回退到内置实现。（L2 原生插件）",
+      "description": "## 这是什么\n\n把 蓝奏云 的分享解析交给插件处理的 L2 原生插件。装上并启用、重启应用后，这类链接会优先由插件处理；插件不可用时自动回退到内置实现，功能不中断。\n\n## 权限与登录态\n\n登录态经宿主桥从应用读取（与「导出网盘认证」同一套判定），不需要在插件里重新登录。装它等同于允许这段原生代码在应用进程内运行，安装确认页有如实说明。\n\n## 需要重启\n\n原生插件无法热替换：安装、更新、启停、卸载后都需要重启应用。",
+      "author": "YunGet",
+      "license": "AGPL-3.0",
+      "category": "turbodl-adapter",
+      "protocols": [],
+      "capabilities": [
+        "dev.yunget.cap.provider"
+      ],
+      "tags": [
+        "官方",
+        "网盘插件",
+        "原生"
+      ],
+      "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.lanzou",
+      "sourceUrl": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.lanzou",
+      "manifestUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.lanzou/turbodl-plugin.json",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-11T00:00:00Z",
+          "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.lanzou/provider.lanzou.jar",
+          "sha256": "f243d7cd60dd660a28ad533e3706bac3ec829dfbd7703162addb15ef6dc40d76",
+          "sizeBytes": 9214,
+          "minHostVersion": "2.7.6",
+          "entryLanguage": "kotlin",
+          "permissions": [],
+          "signature": "3gnm0drN/sYtyfCvOAMwFR0kdUo/QBcTcruofciy4zDEjb4X6MVsbPJ7HCKVk7Y7q+2GSvk9lXaBtfOdP7tgDQ==",
+          "keyId": "official-2026",
+          "changelog": "首批网盘 Provider：解析通道由插件接管，执行暂与内置实现共用同一份代码（见官网说明），后续版本把实现搬进插件包。",
+          "manifest": {
+            "manifestVersion": "1.0",
+            "id": "provider.lanzou",
+            "name": "网盘插件：蓝奏云",
+            "description": "蓝奏云的分享解析交给插件处理：认领蓝奏云分享链接，解析与取直链走插件通道（蓝奏云解析本身匿名可用），不可用时自动回退到内置实现。",
+            "version": "1.0.0",
+            "author": "YunGet",
+            "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.lanzou",
+            "license": "AGPL-3.0",
+            "category": "turbodl-adapter",
+            "capabilities": [
+              "dev.yunget.cap.provider"
+            ],
+            "protocols": [],
+            "turbodl": {
+              "apiMajor": 1,
+              "requiredApiVersion": "1.0.0"
+            },
+            "entry": {
+              "language": "kotlin",
+              "pluginClass": "provider.lanzou.jar"
+            },
+            "entryClass": "com.yunget.plugin.provider.LanzouCloudProvider",
+            "extensionPoints": [],
+            "services": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "provider.pan123",
+      "level": "native",
+      "name": "网盘插件：123云盘",
+      "summary": "认领 123 云盘分享链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。（L2 原生插件）",
+      "description": "## 这是什么\n\n把 123云盘 的分享解析交给插件处理的 L2 原生插件。装上并启用、重启应用后，这类链接会优先由插件处理；插件不可用时自动回退到内置实现，功能不中断。\n\n## 权限与登录态\n\n登录态经宿主桥从应用读取（与「导出网盘认证」同一套判定），不需要在插件里重新登录。装它等同于允许这段原生代码在应用进程内运行，安装确认页有如实说明。\n\n## 需要重启\n\n原生插件无法热替换：安装、更新、启停、卸载后都需要重启应用。",
+      "author": "YunGet",
+      "license": "AGPL-3.0",
+      "category": "turbodl-adapter",
+      "protocols": [],
+      "capabilities": [
+        "dev.yunget.cap.provider"
+      ],
+      "tags": [
+        "官方",
+        "网盘插件",
+        "原生"
+      ],
+      "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan123",
+      "sourceUrl": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan123",
+      "manifestUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.pan123/turbodl-plugin.json",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-11T00:00:00Z",
+          "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.pan123/provider.pan123.jar",
+          "sha256": "41a4656f916f35a3eb59180e956ed202cc076e23c4713d31a362082297c67b47",
+          "sizeBytes": 9214,
+          "minHostVersion": "2.7.6",
+          "entryLanguage": "kotlin",
+          "permissions": [],
+          "signature": "z50EoQHkqqya7fkKI+nUcz+XshuVcahlwWwAPOssE+FFkDyXCFSagjRW1YQz+ADxxej9RlOsLhi2T5m2zc+PDg==",
+          "keyId": "official-2026",
+          "changelog": "首批网盘 Provider：解析通道由插件接管，执行暂与内置实现共用同一份代码（见官网说明），后续版本把实现搬进插件包。",
+          "manifest": {
+            "manifestVersion": "1.0",
+            "id": "provider.pan123",
+            "name": "网盘插件：123云盘",
+            "description": "123 云盘的分享解析交给插件处理：认领 123 云盘分享链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。",
+            "version": "1.0.0",
+            "author": "YunGet",
+            "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan123",
+            "license": "AGPL-3.0",
+            "category": "turbodl-adapter",
+            "capabilities": [
+              "dev.yunget.cap.provider"
+            ],
+            "protocols": [],
+            "turbodl": {
+              "apiMajor": 1,
+              "requiredApiVersion": "1.0.0"
+            },
+            "entry": {
+              "language": "kotlin",
+              "pluginClass": "provider.pan123.jar"
+            },
+            "entryClass": "com.yunget.plugin.provider.Pan123CloudProvider",
+            "extensionPoints": [],
+            "services": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "provider.quark",
+      "level": "native",
+      "name": "网盘插件：夸克",
+      "summary": "认领 quark 链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。（L2 原生插件）",
+      "description": "## 这是什么\n\n把 夸克 的分享解析交给插件处理的 L2 原生插件。装上并启用、重启应用后，这类链接会优先由插件处理；插件不可用时自动回退到内置实现，功能不中断。\n\n## 权限与登录态\n\n登录态经宿主桥从应用读取（与「导出网盘认证」同一套判定），不需要在插件里重新登录。装它等同于允许这段原生代码在应用进程内运行，安装确认页有如实说明。\n\n## 需要重启\n\n原生插件无法热替换：安装、更新、启停、卸载后都需要重启应用。",
+      "author": "YunGet",
+      "license": "AGPL-3.0",
+      "category": "turbodl-adapter",
+      "protocols": [],
+      "capabilities": [
+        "dev.yunget.cap.provider"
+      ],
+      "tags": [
+        "官方",
+        "网盘插件",
+        "原生"
+      ],
+      "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.quark",
+      "sourceUrl": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.quark",
+      "manifestUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.quark/turbodl-plugin.json",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-11T00:00:00Z",
+          "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.quark/provider.quark.jar",
+          "sha256": "184508b9f8fd58be0b4269c47ce4c159ebec6c5fd341f36e36e09d8e8e6fc13a",
+          "sizeBytes": 9213,
+          "minHostVersion": "2.7.6",
+          "entryLanguage": "kotlin",
+          "permissions": [],
+          "signature": "M3r3vJmKreBsoDK25Fun99kOa+pnUlDCnBz4uDmcpMayBwxhPJH8tJUhoQYPc9UAiISXFidU6Su1ZbW3m++hCw==",
+          "keyId": "official-2026",
+          "changelog": "首批网盘 Provider：解析通道由插件接管，执行暂与内置实现共用同一份代码（见官网说明），后续版本把实现搬进插件包。",
+          "manifest": {
+            "manifestVersion": "1.0",
+            "id": "provider.quark",
+            "name": "网盘插件：夸克",
+            "description": "夸克网盘的分享解析交给插件处理：认领 quark 链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。",
+            "version": "1.0.0",
+            "author": "YunGet",
+            "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.quark",
+            "license": "AGPL-3.0",
+            "category": "turbodl-adapter",
+            "capabilities": [
+              "dev.yunget.cap.provider"
+            ],
+            "protocols": [],
+            "turbodl": {
+              "apiMajor": 1,
+              "requiredApiVersion": "1.0.0"
+            },
+            "entry": {
+              "language": "kotlin",
+              "pluginClass": "provider.quark.jar"
+            },
+            "entryClass": "com.yunget.plugin.provider.QuarkCloudProvider",
+            "extensionPoints": [],
+            "services": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "provider.uc",
+      "level": "native",
+      "name": "网盘插件：UC",
+      "summary": "认领 UC 分享链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。（L2 原生插件）",
+      "description": "## 这是什么\n\n把 UC 的分享解析交给插件处理的 L2 原生插件。装上并启用、重启应用后，这类链接会优先由插件处理；插件不可用时自动回退到内置实现，功能不中断。\n\n## 权限与登录态\n\n登录态经宿主桥从应用读取（与「导出网盘认证」同一套判定），不需要在插件里重新登录。装它等同于允许这段原生代码在应用进程内运行，安装确认页有如实说明。\n\n## 需要重启\n\n原生插件无法热替换：安装、更新、启停、卸载后都需要重启应用。",
+      "author": "YunGet",
+      "license": "AGPL-3.0",
+      "category": "turbodl-adapter",
+      "protocols": [],
+      "capabilities": [
+        "dev.yunget.cap.provider"
+      ],
+      "tags": [
+        "官方",
+        "网盘插件",
+        "原生"
+      ],
+      "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.uc",
+      "sourceUrl": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.uc",
+      "manifestUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.uc/turbodl-plugin.json",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-11T00:00:00Z",
+          "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.uc/provider.uc.jar",
+          "sha256": "c919a3ca7eb8b73a8467d0dd70fb572ccbce910c055b29544b3f081461b73df9",
+          "sizeBytes": 9209,
+          "minHostVersion": "2.7.6",
+          "entryLanguage": "kotlin",
+          "permissions": [],
+          "signature": "0e5X97qorDgsgUzZ6L6gIgNb4AwjlvuvBB4RASKvpyMfL4L2HfY6eyULuUx8LjMq7Za6/9nUHbpE0jlCOoWUDQ==",
+          "keyId": "official-2026",
+          "changelog": "首批网盘 Provider：解析通道由插件接管，执行暂与内置实现共用同一份代码（见官网说明），后续版本把实现搬进插件包。",
+          "manifest": {
+            "manifestVersion": "1.0",
+            "id": "provider.uc",
+            "name": "网盘插件：UC",
+            "description": "UC 网盘的分享解析交给插件处理：认领 UC 分享链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。",
+            "version": "1.0.0",
+            "author": "YunGet",
+            "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.uc",
+            "license": "AGPL-3.0",
+            "category": "turbodl-adapter",
+            "capabilities": [
+              "dev.yunget.cap.provider"
+            ],
+            "protocols": [],
+            "turbodl": {
+              "apiMajor": 1,
+              "requiredApiVersion": "1.0.0"
+            },
+            "entry": {
+              "language": "kotlin",
+              "pluginClass": "provider.uc.jar"
+            },
+            "entryClass": "com.yunget.plugin.provider.UcCloudProvider",
+            "extensionPoints": [],
+            "services": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "support.official",
+      "level": "js",
+      "name": "官方支持入口",
+      "summary": "官方支持入口：赞赏方式与项目链接（P7 支持页插件化的第一个真实用例）",
+      "description": "## 这是什么\n\n「支持开发」页的内容提供者。安装并启用后，支持页显示本插件声明的内容（说明文字、微信赞赏码、项目主页链接）；卸载后回到应用内置的兜底内容。\n\n## 它本身不提供下载能力\n\n它的价值是验证 P7 的扩展点：支持页内容从写死在 App 里，变成由插件提供。装上/卸载它，就能验证支持页的插件通道是通的。\n\n## 权限\n\n不申请任何宿主能力（permissions 为空）——它只是声明数据，不执行网络或存储操作。",
+      "author": "YunGet",
+      "license": "MIT",
+      "category": "yung-support",
+      "protocols": [],
+      "capabilities": [],
+      "tags": [
+        "官方",
+        "支持页",
+        "无权限"
+      ],
+      "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/support.official",
+      "sourceUrl": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/support.official",
+      "manifestUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/support.official/turbodl-plugin.json",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-11T00:00:00Z",
+          "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/support.official/support.official.js",
+          "sha256": "a618df18647c7b3ecdc8b6f46a8872b88ba0f8326b195a6e175e8dc8d25b75f1",
+          "sizeBytes": 1306,
+          "minHostVersion": "2.7.5",
+          "entryLanguage": "js",
+          "permissions": [],
+          "signature": "2u/ia6sfz2xLhKwakkNVtFCeBzyxQxyo5/Z1ExrwifdEt3yVZCT1g6uAz8G8Rwz+GT1pt+/DFW2utvxs8VEACQ==",
+          "keyId": "official-2026",
+          "changelog": "首次发布：说明文字 + 微信赞赏码（远程图片）+ 项目主页链接。",
+          "manifest": {
+            "manifestVersion": "1.0",
+            "id": "support.official",
+            "name": "官方支持入口",
+            "description": "官方支持页内容：赞赏方式与项目链接。装上后「支持开发」页由本插件提供，卸载后回到应用内置兜底。",
+            "version": "1.0.0",
+            "author": "YunGet",
+            "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/support.official",
+            "license": "MIT",
+            "category": "yung-support",
+            "capabilities": [],
+            "protocols": [],
+            "turbodl": {
+              "apiMajor": 1,
+              "requiredApiVersion": "1.0.0"
+            },
+            "entry": {
+              "language": "js",
+              "pluginClass": "support.official.js"
+            },
+            "extensionPoints": [],
+            "services": [],
+            "supportEntries": [
+              {
+                "title": "关于赞赏",
+                "kind": "text",
+                "note": "",
+                "payload": "云取（YunGet）的持续维护与更新依赖大家的支持。可以选择微信赞赏，或到项目主页点一个 Star —— 两者同样感谢。"
+              },
+              {
+                "title": "微信赞赏码",
+                "kind": "image",
+                "note": "截图后在微信「扫一扫」里从相册识别即可",
+                "payload": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/support.official/assets/weixin.png"
+              },
+              {
+                "title": "项目主页",
+                "kind": "link",
+                "note": "源仓库：插件规范、签名工具与发布流程",
+                "payload": "https://github.com/jiayuxuan123/YunGet-Plugins"
+              }
+            ]
           }
         }
       ]

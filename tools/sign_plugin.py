@@ -99,8 +99,18 @@ CATEGORY_ENUM = (
     "turbodl-parser",
     "turbodl-hook",
     "turbodl-loader",
+    # 宿主级（YunGet App）插件分类：它们不挂引擎的扩展点，挂的是 App 自己的契约。
+    # yung-support：提供「支持开发」页条目（P7）。
+    "yung-support",
 )
 ENTRY_LANGUAGE_ENUM = ("kotlin", "js")
+
+#: 支持条目（manifest.supportEntries）的合法 kind，与 App 侧 SupportEntry.Kind 对齐。
+SUPPORT_ENTRY_KIND_ENUM = ("text", "image", "link", "copyable")
+
+#: 单个插件允许声明的支持条目上限，与 App 侧 SupportEntries.MAX_ENTRIES_PER_PLUGIN 对齐
+#:（超出的条目宿主会静默丢弃 —— 在发布前就拦住，比上线后"少了几条"可诊断得多）。
+SUPPORT_ENTRY_MAX = 12
 
 #: 引擎（turbo-plugin-js）认识的权限名；YunGet 默认授予 http/crypto/log/time
 ALL_ENGINE_PERMISSIONS = ("http", "crypto", "log", "storage", "time", "env", "timer")
@@ -541,7 +551,7 @@ def validate_manifest(manifest, where: str):
     allowed = {
         "manifestVersion", "id", "name", "description", "version", "author", "homepage",
         "license", "category", "capabilities", "protocols", "turbodl", "entry", "artifact",
-        "extensionPoints", "services",
+        "extensionPoints", "services", "supportEntries", "entryClass",
     }
     for key in manifest:
         if key not in allowed:
@@ -615,6 +625,17 @@ def validate_manifest(manifest, where: str):
         if not isinstance(entry.get("pluginClass"), str) or not entry.get("pluginClass"):
             bad("entry.pluginClass 必须是非空字符串")
 
+    # 入口类（L2 契约）：kotlin 插件必须在清单里声明入口类的全限定名，
+    # 宿主装载时把-name交给 DexClassLoader（NativePluginSource 的"只有一跳"原则：
+    # 不允许运行时扫 jar 找类，所以这个名字必须发布时就定死）。
+    entry_class = manifest.get("entryClass")
+    if entry_class is not None:
+        if not isinstance(entry_class, str) or not entry_class.strip():
+            bad("entryClass 必须是非空字符串（入口类的全限定名）")
+    if isinstance(entry, dict) and entry.get("language") == "kotlin":
+        if not entry_class:
+            bad("entry.language=kotlin（L2）时必须声明 entryClass")
+
     artifact = manifest.get("artifact")
     if artifact is not None:
         if not isinstance(artifact, dict):
@@ -634,6 +655,36 @@ def validate_manifest(manifest, where: str):
         value = manifest.get(list_field)
         if value is not None and not isinstance(value, list):
             bad("{0} 必须是数组".format(list_field))
+
+    # 支持条目（P7）：宿主「支持开发」页的声明式内容。manifest 未被签名覆盖，
+    # 这里只做结构校验；scheme 级别的安全判断（图片 URL 必须 http/https、图片路径
+    # 必须在应用私有目录内）由宿主 SupportEntries.sanitize 在渲染前执行。
+    entries = manifest.get("supportEntries")
+    if entries is not None:
+        if not isinstance(entries, list):
+            bad("supportEntries 必须是数组")
+        else:
+            if len(entries) > SUPPORT_ENTRY_MAX:
+                bad("supportEntries 超过上限 {0} 条（宿主会丢弃多出的部分）".format(SUPPORT_ENTRY_MAX))
+            for idx, item in enumerate(entries):
+                if not isinstance(item, dict):
+                    bad("supportEntries[{0}] 必须是对象".format(idx))
+                    continue
+                for key in item:
+                    if key not in ("title", "kind", "payload", "note"):
+                        bad("supportEntries[{0}] 里未知字段 {1!r}".format(idx, key))
+                title = item.get("title")
+                if not isinstance(title, str) or not title.strip():
+                    bad("supportEntries[{0}].title 必须是非空字符串".format(idx))
+                kind = item.get("kind", "text")
+                if kind not in SUPPORT_ENTRY_KIND_ENUM:
+                    bad("supportEntries[{0}].kind 必须是 {1} 之一".format(idx, list(SUPPORT_ENTRY_KIND_ENUM)))
+                payload = item.get("payload")
+                if not isinstance(payload, str) or not payload.strip():
+                    bad("supportEntries[{0}].payload 必须是非空字符串".format(idx))
+                note = item.get("note")
+                if note is not None and not isinstance(note, str):
+                    bad("supportEntries[{0}].note 必须是字符串".format(idx))
 
     return problems
 
@@ -776,20 +827,25 @@ def _raw_url(raw_base: str, repo_path: str) -> str:
 
 
 def _plugin_dir_for_script(plugin_dir: Path, manifest: dict):
-    """js 插件：`entry.pluginClass` 是插件目录内的脚本文件名（本仓库约定）。"""
+    """按 entry.language 定位插件载荷：js=脚本文件，kotlin=插件目录内的 jar 文件。"""
     entry = manifest.get("entry") or {}
     language = entry.get("language")
     plugin_class = entry.get("pluginClass") or ""
-    if language != "js":
+    if language not in ("js", "kotlin"):
         return None, language
     # 允许写成 "main.js" 或 "./main.js"；不接受跳出插件目录的路径
     relative = plugin_class.lstrip("./")
     if relative.startswith("/") or ".." in Path(relative).parts:
         raise ToolError("entry.pluginClass 不允许是绝对路径或包含 .. ：{0!r}".format(plugin_class))
-    if not relative.endswith(".js"):
+    expected_suffix = ".js" if language == "js" else ".jar"
+    if not relative.endswith(expected_suffix):
         raise ToolError(
-            "js 插件的 entry.pluginClass 必须是插件目录内的脚本文件名（如 parser.example-cloud.js），"
-            "实际 {0!r}".format(plugin_class)
+            "{0} 插件的 entry.pluginClass 必须是插件目录内的{1}文件名（如 {2}），实际 {3!r}".format(
+                language,
+                "脚本" if language == "js" else "jar 包",
+                "parser.example-cloud.js" if language == "js" else "provider.quark.jar",
+                plugin_class,
+            )
         )
     return plugin_dir / relative, language
 
@@ -800,35 +856,41 @@ def _build_version_entry(plugin_dir: Path, manifest: dict, market: dict, backend
     script_path, language = _plugin_dir_for_script(plugin_dir, manifest)
     if script_path is None:
         raise ToolError(
-            "index 目前只支持 entry.language == 'js' 的插件（kotlin/jar 插件请手写版本条目）：{0}".format(
-                plugin_dir.name
-            )
+            "entry.language 必须是 {0} 之一：{1}".format(list(ENTRY_LANGUAGE_ENUM), plugin_dir.name)
         )
     if not script_path.is_file():
-        raise ToolError("脚本文件不存在：{0}".format(script_path))
+        raise ToolError("插件载荷文件不存在：{0}".format(script_path))
 
     data = read_bytes(script_path)
     digest = sha256_hex(data)
     size = len(data)
     version = manifest["version"]
 
-    script_text = data.decode("utf-8-sig")
-    declared_id = extract_declared_id(script_text)
-    declared_version = extract_declared_version(script_text)
-    declared_name = extract_declared_name(script_text)
+    declared_id = None
+    declared_version = None
+    script_permissions = []
+    if language == "js":
+        # JS 专有校验：脚本自报身份（defineMeta）。签名字节对 kotlin jar 同样覆盖，
+        # 但 jar 没有 defineMeta —— 身份一致性由 manifest.entryClass 与 App 侧
+        # 装载时的入口类校验兜底（见 MarketClient 的 native 分支）。
+        script_text = data.decode("utf-8-sig")
+        declared_id = extract_declared_id(script_text)
+        declared_version = extract_declared_version(script_text)
+        declared_name = extract_declared_name(script_text)
 
-    if declared_id != manifest["id"]:
-        raise ToolError(
-            "{0}：脚本自报 id（{1!r}）与 manifest.id（{2!r}）不一致；"
-            "App 安装时会因为这条比对拒绝该插件".format(plugin_dir.name, declared_id, manifest["id"])
-        )
-    if declared_version != version:
-        raise ToolError(
-            "{0}：脚本自报 version（{1!r}）与 manifest.version（{2!r}）不一致；"
-            "脚本自报版本是「版本号受签名保护」的唯一依据，必须逐字相等".format(
-                plugin_dir.name, declared_version, version
+        if declared_id != manifest["id"]:
+            raise ToolError(
+                "{0}：脚本自报 id（{1!r}）与 manifest.id（{2!r}）不一致；"
+                "App 安装时会因为这条比对拒绝该插件".format(plugin_dir.name, declared_id, manifest["id"])
             )
-        )
+        if declared_version != version:
+            raise ToolError(
+                "{0}：脚本自报 version（{1!r}）与 manifest.version（{2!r}）不一致；"
+                "脚本自报版本是「版本号受签名保护」的唯一依据，必须逐字相等".format(
+                    plugin_dir.name, declared_version, version
+                )
+            )
+        script_permissions = extract_declared_permissions(script_text)
 
     if previous and previous.get("sha256") and previous["sha256"] != digest and not allow_rebuild:
         raise ToolError(
@@ -840,7 +902,6 @@ def _build_version_entry(plugin_dir: Path, manifest: dict, market: dict, backend
             )
         )
 
-    script_permissions = extract_declared_permissions(script_text)
     market_permissions = market.get("permissions") or []
     if script_permissions and market_permissions and list(script_permissions) != list(market_permissions):
         warnings.append(

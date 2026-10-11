@@ -1,0 +1,26 @@
+{
+  "manifestVersion": "1.0",
+  "id": "provider.quark",
+  "name": "网盘插件：夸克",
+  "description": "夸克网盘的分享解析交给插件处理：认领 quark 链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。",
+  "version": "1.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.quark",
+  "license": "AGPL-3.0",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.yunget.cap.provider"
+  ],
+  "protocols": [],
+  "turbodl": {
+    "apiMajor": 1,
+    "requiredApiVersion": "1.0.0"
+  },
+  "entry": {
+    "language": "kotlin",
+    "pluginClass": "provider.quark.jar"
+  },
+  "entryClass": "com.yunget.plugin.provider.QuarkCloudProvider",
+  "extensionPoints": [],
+  "services": []
+}
