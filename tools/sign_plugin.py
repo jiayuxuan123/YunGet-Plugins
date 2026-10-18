@@ -843,7 +843,7 @@ def _plugin_dir_for_script(plugin_dir: Path, manifest: dict):
             "{0} 插件的 entry.pluginClass 必须是插件目录内的{1}文件名（如 {2}），实际 {3!r}".format(
                 language,
                 "脚本" if language == "js" else "jar 包",
-                "parser.example-cloud.js" if language == "js" else "provider.quark.jar",
+                "parser.example-cloud.js" if language == "js" else "<id>.jar",
                 plugin_class,
             )
         )
