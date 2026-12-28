@@ -1,0 +1,8 @@
+{
+  "summary": "HTTP 429/503 自动降并发、尾片停滞回收与按域名 HTTP/1.1 切换",
+  "description": "## 功能\n\n- 遇到 HTTP 429 或 503 时自动减半并发连接并施加退避延迟，避免触发持续限流。\n- 在 `slow_tail` 阶段下发 `tailReclaimMs`，在高速段接近完成但尾片缓慢时温和收拢并发。\n- 支持按域名（含 `*.example.com` 通配）强制切换 HTTP/1.1。\n- 在宿主授予 `ui` 权限时提供 YunUI 0.7.0 原生配置面板。\n\n## 权限\n\n仅申请 `strategy` 权限；UI 面板按宿主实际授权自动启用。",
+  "tags": ["策略", "限流调优", "尾片回收", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布：StrategyLayer 自动降并发、尾片停滞回收、按域名 HTTP/1.1 开关与 RenderIR 设置面板。",
+  "releasedAt": "2026-12-28T00:00:00Z"
+}

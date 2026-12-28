@@ -16,7 +16,7 @@
  *   3. 赞赏码是远程图片（manifest 是纯文本带不了二进制），宿主用公共图片加载器取图。
  */
 
-plugin.requires({ permissions: [], abiMajor: 1 });
+plugin.requires({ permissions: ['log'], abiMajor: 1 });
 
 plugin.defineMeta({ id: 'support.official', name: '官方支持入口', version: '1.0.0' });
 

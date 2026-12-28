@@ -1,0 +1,29 @@
+{
+  "manifestVersion": "2.0",
+  "id": "userscript.web-media-helper",
+  "name": "网页媒体嗅探助手",
+  "description": "受控 WebView UserScript 插件：在公开 HTTPS 页面中识别 <video>/<source>/.m3u8/.mpd 媒体链接并经 bridge 回传宿主。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/userscript.web-media-helper",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.webview.web-media-helper"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "userscript.web-media-helper.js"
+  },
+  "extensionPoints": [
+    "turbo.webViewScript"
+  ],
+  "services": []
+}

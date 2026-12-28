@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "2.0",
+  "id": "engine.aria2-bridge",
+  "name": "aria2 引擎桥接",
+  "description": "Windows 外部引擎 aria2 JSON-RPC 2.0 桥接插件：配置 RPC 端点、密钥令牌与最大连接数。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/engine.aria2-bridge",
+  "license": "MIT",
+  "category": "turbodl-backend",
+  "capabilities": [
+    "dev.turbodl.cap.engine.aria2-bridge"
+  ],
+  "protocols": [
+    "http",
+    "https"
+  ],
+  "platforms": [
+    "windows"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "engine.aria2-bridge.js"
+  },
+  "extensionPoints": [
+    "turbo.engineBridge",
+    "turbo.uiPanel"
+  ],
+  "services": []
+}

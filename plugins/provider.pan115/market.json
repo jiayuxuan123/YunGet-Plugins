@@ -1,0 +1,9 @@
+{
+  "summary": "115网盘 ABI v2 提供者：分享与口令解析、PC/分享加密直链与 UID/CID/SEID 验活",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方 115 接口：webapi.115.com/share/snap 解析分享与口令、纯 ES5 实现 Pan115 RSA-1024 + XOR 编解码调用 proapi.115.com/app/share/downurl 与 /app/chrome/downurl 取直链，并支持 my.115.com/?ct=ajax&ac=nav 验活。",
+  "tags": ["网盘", "115", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，内置纯 ES5 Pan115 加密取链与配置面板。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

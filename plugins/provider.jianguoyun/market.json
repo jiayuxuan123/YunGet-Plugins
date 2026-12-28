@@ -1,0 +1,9 @@
+{
+  "summary": "坚果云公开分享与 WebDAV 地址解析",
+  "description": "支持 `jianguoyun.com/p/*` 分享链接与 `dav.jianguoyun.com/dav/*` WebDAV 直链解析，支持可选账号 Basic Auth 注入。",
+  "tags": ["坚果云", "WebDAV", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

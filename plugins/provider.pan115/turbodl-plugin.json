@@ -1,0 +1,35 @@
+{
+  "manifestVersion": "2.0",
+  "id": "provider.pan115",
+  "name": "115网盘",
+  "description": "115网盘 ABI v2 跨平台提供者插件：支持分享链接/口令解析、RSA+XOR 加密协议取链与账号验活。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan115",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.provider.pan115"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "provider.pan115.js"
+  },
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser",
+    "turbo.uiPanel"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

@@ -1,0 +1,9 @@
+{
+  "summary": "PikPak 分享解析与原文件直链获取（支持 captcha_sign 与 Token 自动刷新）",
+  "description": "支持 `mypikpak.com/s/*` 与 `pikpakapp.com/s/*` 分享链接解析，内置 Web/App 双端多盐 MD5 `captcha_sign` 与 Token 刷新逻辑。",
+  "tags": ["PikPak", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

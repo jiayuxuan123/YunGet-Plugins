@@ -1,0 +1,9 @@
+{
+  "summary": "MEGA 单文件/文件夹节点解析与加密流地址获取",
+  "description": "支持 `mega.nz/file/*#*`、`mega.nz/folder/*#*` 与旧版 `mega.co.nz/#!*` 链接解析，调用官方 `g.api.mega.co.nz/cs` 接口返回节点信息、密文下载地址与片段密钥。",
+  "tags": ["MEGA", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

@@ -1,26 +1,35 @@
 {
-  "manifestVersion": "1.0",
+  "manifestVersion": "2.0",
   "id": "provider.lanzou",
-  "name": "网盘插件：蓝奏云",
-  "description": "蓝奏云的分享解析交给插件处理：认领蓝奏云分享链接，解析与取直链走插件通道（蓝奏云解析本身匿名可用），不可用时自动回退到内置实现。",
-  "version": "1.0.0",
+  "name": "蓝奏云",
+  "description": "蓝奏云跨平台 ABI v2 网盘适配器，支持重定向跟随、acw_sc__v2 挑战自动解算、嵌套子目录与直链探测。",
+  "version": "2.0.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.lanzou",
-  "license": "AGPL-3.0",
+  "license": "MIT",
   "category": "turbodl-adapter",
   "capabilities": [
-    "dev.yunget.cap.provider"
+    "dev.turbodl.cap.provider.lanzou"
   ],
-  "protocols": [],
+  "protocols": [
+    "https",
+    "http"
+  ],
   "turbodl": {
-    "apiMajor": 1,
-    "requiredApiVersion": "1.0.0"
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
   },
   "entry": {
-    "language": "kotlin",
-    "pluginClass": "provider.lanzou.jar"
+    "language": "js",
+    "pluginClass": "provider.lanzou.js"
   },
-  "entryClass": "com.yunget.plugin.provider.LanzouCloudProvider",
-  "extensionPoints": [],
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
   "services": []
 }

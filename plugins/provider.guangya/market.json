@@ -1,0 +1,9 @@
+{
+  "summary": "光鸭网盘分享解析与直链获取",
+  "description": "支持 `guangyapan.com/s/*` 分享链接解析，调用官方 `userres/v1` 接口完成令牌换取、目录浏览与签名直链下载。",
+  "tags": ["光鸭网盘", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

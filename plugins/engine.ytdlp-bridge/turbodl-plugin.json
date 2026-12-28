@@ -1,0 +1,33 @@
+{
+  "manifestVersion": "2.0",
+  "id": "engine.ytdlp-bridge",
+  "name": "yt-dlp 引擎桥接",
+  "description": "Windows 外部引擎 yt-dlp 桥接插件：配置首选画质格式、封装容器、字幕语言与并发分片数。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/engine.ytdlp-bridge",
+  "license": "MIT",
+  "category": "turbodl-backend",
+  "capabilities": [
+    "dev.turbodl.cap.engine.ytdlp-bridge"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "platforms": [
+    "windows"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "engine.ytdlp-bridge.js"
+  },
+  "extensionPoints": [
+    "turbo.engineBridge",
+    "turbo.uiPanel"
+  ],
+  "services": []
+}

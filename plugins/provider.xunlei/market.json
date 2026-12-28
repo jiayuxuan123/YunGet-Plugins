@@ -1,0 +1,9 @@
+{
+  "summary": "迅雷云盘分享解析与直链获取（内置 10 盐 captcha_sign）",
+  "description": "支持 `pan.xunlei.com/s/*` 分享链接解析，内置 10 盐 MD5 `captcha_sign` 初始化、`share/restore` 转存与 `_magic=2021` 原文件取链。",
+  "tags": ["迅雷云盘", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

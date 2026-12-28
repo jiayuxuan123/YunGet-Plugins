@@ -1,0 +1,8 @@
+{
+  "summary": "完成后自动按文件类型归类到相对目录并剥离末尾追踪后缀",
+  "description": "## 功能\n\n- 按扩展名归类到 `Videos`、`Audio`、`Archives`、`Documents`、`Installers` 五个相对子目录。\n- 自动剥离文件名末尾常见的 `_download`、`_tracking`、`_utm_*` 等追踪后缀并清洗非法字符。\n- 在宿主授予 `ui` 权限时提供 YunUI 0.7.0 原生开关面板。\n\n## 权限\n\n纯数据规则计算，无需网络、存储或账号权限（`permissions: []`）。",
+  "tags": ["后处理", "分类整理", "重命名", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布：五类目录自动归档、追踪后缀清洗与 RenderIR 设置面板。",
+  "releasedAt": "2026-12-28T00:00:00Z"
+}

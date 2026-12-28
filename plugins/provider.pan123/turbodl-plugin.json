@@ -1,26 +1,35 @@
 {
-  "manifestVersion": "1.0",
+  "manifestVersion": "2.0",
   "id": "provider.pan123",
-  "name": "网盘插件：123云盘",
-  "description": "123 云盘的分享解析交给插件处理：认领 123 云盘分享链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。",
-  "version": "1.0.0",
+  "name": "123云盘",
+  "description": "123云盘 ABI v2 跨平台提供者插件：支持分享链接解析、CRC32 签名取链、download-v2 解码与账号验活。",
+  "version": "2.0.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan123",
-  "license": "AGPL-3.0",
+  "license": "MIT",
   "category": "turbodl-adapter",
   "capabilities": [
-    "dev.yunget.cap.provider"
+    "dev.turbodl.cap.provider.pan123"
   ],
-  "protocols": [],
+  "protocols": [
+    "https"
+  ],
   "turbodl": {
-    "apiMajor": 1,
-    "requiredApiVersion": "1.0.0"
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
   },
   "entry": {
-    "language": "kotlin",
-    "pluginClass": "provider.pan123.jar"
+    "language": "js",
+    "pluginClass": "provider.pan123.js"
   },
-  "entryClass": "com.yunget.plugin.provider.Pan123CloudProvider",
-  "extensionPoints": [],
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser",
+    "turbo.uiPanel"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
   "services": []
 }

@@ -1,0 +1,9 @@
+{
+  "summary": "百度网盘 ABI v2 提供者：分享列表解析、临时转存与三级动态取链（SAPI RC4 + PCS locatedownload + filemetas）",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方百度网盘接口：支持提取码校验与分享目录翻页解析、/YunGet_Temp 临时转存与清理、三级动态取链（SAPI getuinfo + report/user RC4 + SHA-1 locatedownload -> 普通 locatedownload -> filemetas dlink），以及 BDUSS 配额验活。",
+  "tags": ["网盘", "百度", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，新增安全并发上限与预览通道配置面板。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

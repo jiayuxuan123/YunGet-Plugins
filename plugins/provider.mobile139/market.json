@@ -1,0 +1,9 @@
+{
+  "summary": "中国移动云盘（139）分享解析与免登直链获取",
+  "description": "支持 `yun.139.com` / `caiyun.139.com` / `mcloud.139.com` 分享链接解析与直链获取，内置 AES-128-CBC 加解密与 `mcloud-sign` MD5 签名。",
+  "tags": ["移动云盘", "139", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

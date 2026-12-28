@@ -1,12 +1,9 @@
 {
-  "summary": "认领 UC 分享链接，解析、列目录与取直链走插件通道，不可用时自动回退到内置实现。（L2 原生插件）",
-  "description": "## 这是什么\n\n把 UC 的分享解析交给插件处理的 L2 原生插件。装上并启用、重启应用后，这类链接会优先由插件处理；插件不可用时自动回退到内置实现，功能不中断。\n\n## 权限与登录态\n\n登录态经宿主桥从应用读取（与「导出网盘认证」同一套判定），不需要在插件里重新登录。装它等同于允许这段原生代码在应用进程内运行，安装确认页有如实说明。\n\n## 需要重启\n\n原生插件无法热替换：安装、更新、启停、卸载后都需要重启应用。",
-  "tags": [
-    "官方",
-    "网盘插件",
-    "原生"
-  ],
-  "minHostVersion": "2.7.6",
-  "changelog": "首批网盘 Provider：解析通道由插件接管，执行暂与内置实现共用同一份代码（见官网说明），后续版本把实现搬进插件包。",
-  "releasedAt": "2026-10-11T00:00:00Z"
+  "summary": "UC网盘 ABI v2 提供者：分享解析、临时转存直链与自动清理、账号验活",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方 UC 网盘 pc-api.uc.cn 接口：支持 sharepage/token + transfer_share/detail 分享列表解析、YunGet临时转存 自动转存并轮询取直链、失败/完成后清理临时目录，以及 __pus/__puus 账号验活。",
+  "tags": ["网盘", "UC", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，支持临时转存清理选项面板。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
 }

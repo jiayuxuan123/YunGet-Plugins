@@ -1,0 +1,35 @@
+{
+  "manifestVersion": "2.0",
+  "id": "provider.gdrive",
+  "name": "Google Drive",
+  "description": "Google Drive 跨平台 ABI v2 网盘适配器，支持公开文件直链、确认页表单提取与可选 API v3。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.gdrive",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.provider.gdrive"
+  ],
+  "protocols": [
+    "https",
+    "http"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "provider.gdrive.js"
+  },
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

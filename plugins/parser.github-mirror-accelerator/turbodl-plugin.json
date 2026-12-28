@@ -1,0 +1,31 @@
+{
+  "manifestVersion": "2.0",
+  "id": "parser.github-mirror-accelerator",
+  "name": "GitHub 镜像加速",
+  "description": "ResolverLayer + RequestLayer 插件：将 GitHub Releases 与 raw.githubusercontent.com 链接重写到可配置的 HTTPS 镜像前缀，失败自动回退源地址。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/parser.github-mirror-accelerator",
+  "license": "MIT",
+  "category": "turbodl-parser",
+  "capabilities": [
+    "dev.turbodl.cap.parser.github-mirror-accelerator"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "parser.github-mirror-accelerator.js"
+  },
+  "extensionPoints": [
+    "turbo.resolverLayer",
+    "turbo.requestLayer",
+    "turbo.uiPanel"
+  ],
+  "services": []
+}

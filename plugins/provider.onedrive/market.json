@@ -1,0 +1,9 @@
+{
+  "summary": "OneDrive 分享解析与直链获取（支持 1drv.ms 与 SharePoint）",
+  "description": "支持 `1drv.ms`、`onedrive.live.com` 与 `*.sharepoint.com` 分享链接解析，基于 OneDrive Shares API v1.0 提取直链与子项。",
+  "tags": ["OneDrive", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

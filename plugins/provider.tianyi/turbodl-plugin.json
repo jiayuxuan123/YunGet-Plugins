@@ -1,0 +1,35 @@
+{
+  "manifestVersion": "2.0",
+  "id": "provider.tianyi",
+  "name": "天翼云盘",
+  "description": "天翼云盘跨平台 ABI v2 网盘适配器，支持分享目录解析、直链获取与大文件 H5 签名降级。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.tianyi",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.provider.tianyi"
+  ],
+  "protocols": [
+    "https",
+    "http"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "provider.tianyi.js"
+  },
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

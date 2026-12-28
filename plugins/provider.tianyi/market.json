@@ -1,0 +1,9 @@
+{
+  "summary": "天翼云盘分享解析与直链获取（支持 FileTooLarge H5 签名降级）",
+  "description": "支持 `cloud.189.cn/t/*` 与 `h5.cloud.189.cn` 分享链接解析，内置 Open189 接口与 `AppKey=600100422` H5 MD5 签名大文件下载降级。",
+  "tags": ["天翼云盘", "网盘", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "releasedAt": "2026-12-28T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

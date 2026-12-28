@@ -30,7 +30,7 @@
 
 // Declared host capabilities. Everything the script touches must be listed here, or the call
 // fails at runtime with a `permission` error instead of silently doing nothing.
-plugin.requires({ permissions: ['http', 'crypto'], abiMajor: 1 });
+plugin.requires({ permissions: ['http', 'crypto', 'log'], abiMajor: 1 });
 
 // Self-reported identity. `name` is what the UI shows, `id`/`version` are what the market checks.
 plugin.defineMeta({ id: 'parser.example-cloud', name: 'Example Cloud Parser', version: '1.0.0' });

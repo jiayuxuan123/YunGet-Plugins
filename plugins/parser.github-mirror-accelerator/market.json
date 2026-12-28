@@ -1,0 +1,8 @@
+{
+  "summary": "重写 GitHub Releases 与 raw.githubusercontent.com 到自定义 HTTPS 镜像并支持源站回退",
+  "description": "## 功能\n\n- 同时注册 `ResolverLayer` 与 `RequestLayer`，覆盖 `https://github.com/*/releases/download/*` 与 `https://raw.githubusercontent.com/*`。\n- 支持主镜像前缀与备用镜像前缀配置，镜像返回异常或重试时自动回退到 GitHub 源地址。\n- 仅接受公网 `https://` 镜像前缀，拒绝回环/私有/保留地址。\n- 在宿主授予 `ui` 权限时提供 YunUI 0.7.0 原生配置面板。\n\n## 权限\n\n声明 `http` 权限以兼容宿主请求加速层能力；UI 面板按宿主实际授权自动启用。",
+  "tags": ["GitHub", "镜像加速", "ResolverLayer", "RequestLayer", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "首次发布：GitHub Release/Raw 镜像重写、备用镜像与源地址回退及 RenderIR 配置面板。",
+  "releasedAt": "2026-12-28T00:00:00Z"
+}

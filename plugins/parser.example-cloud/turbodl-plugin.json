@@ -8,8 +8,12 @@
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/parser.example-cloud",
   "license": "MIT",
   "category": "turbodl-parser",
-  "capabilities": ["dev.turbodl.cap.parser.example"],
-  "protocols": ["example"],
+  "capabilities": [
+    "dev.turbodl.cap.parser.example"
+  ],
+  "protocols": [
+    "example"
+  ],
   "turbodl": {
     "apiMajor": 1,
     "requiredApiVersion": "1.0.0"
@@ -18,6 +22,8 @@
     "language": "js",
     "pluginClass": "parser.example-cloud.js"
   },
-  "extensionPoints": ["turbo.linkParser"],
+  "extensionPoints": [
+    "turbo.linkParser"
+  ],
   "services": []
 }
