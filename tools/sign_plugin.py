@@ -88,10 +88,10 @@ DEFAULT_REPO = "jiayuxuan123/YunGet-Plugins"
 DEFAULT_BRANCH = "main"
 
 #: 索引格式版本：App 靠它判断兼容性。不兼容的改动必须 +1。
-INDEX_SCHEMA_VERSION = 1
+INDEX_SCHEMA_VERSION = 2
 
 #: manifest 里允许的取值（与 TurboDL 的 turbodl-plugin.schema.json 保持一致）
-MANIFEST_VERSION_ENUM = ("1.0",)
+MANIFEST_VERSION_ENUM = ("1.0", "2.0")
 CATEGORY_ENUM = (
     "turbodl-backend",
     "turbodl-protocol",
@@ -112,12 +112,15 @@ SUPPORT_ENTRY_KIND_ENUM = ("text", "image", "link", "copyable")
 #:（超出的条目宿主会静默丢弃 —— 在发布前就拦住，比上线后"少了几条"可诊断得多）。
 SUPPORT_ENTRY_MAX = 12
 
-#: 引擎（turbo-plugin-js）认识的权限名；YunGet 默认授予 http/crypto/log/time
-ALL_ENGINE_PERMISSIONS = ("http", "crypto", "log", "storage", "time", "env", "timer")
+#: 引擎（turbo-plugin-js / moejs）认识的权限名；YunGet 默认只授予 http/crypto/log/time
+ALL_ENGINE_PERMISSIONS = (
+    "http", "crypto", "log", "storage", "time", "env", "timer",
+    "secrets", "account", "fs", "webview", "ui", "strategy",
+)
 HOST_DEFAULT_GRANT = ("http", "crypto", "log", "time")
 
 _ID_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9][a-z0-9-]*)+$")
-_SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$")
+_SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$")
 _PROTOCOL_RE = re.compile(r"^[a-z][a-z0-9+.-]{0,31}$")
 _CAPABILITY_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+)+\.cap\.[a-z0-9][a-z0-9.-]*$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -411,13 +414,14 @@ def _load_backend(prefer: str = "auto"):
 def parse_semver(text: str):
     match = _SEMVER_RE.match((text or "").strip())
     if not match:
-        raise ToolError("版本号不是合法 semver：{0!r}（期望 MAJOR.MINOR.PATCH[-prerelease][+build]）".format(text))
-    return int(match.group(1)), int(match.group(2)), int(match.group(3)), match.group(4)
+        raise ToolError("版本号不是合法 semver：{0!r}（期望 MAJOR.MINOR.PATCH[.REV][-prerelease][+build]）".format(text))
+    rev = int(match.group(4)) if match.group(4) is not None else 0
+    return int(match.group(1)), int(match.group(2)), int(match.group(3)), rev, match.group(5)
 
 
 def semver_sort_key(version: str):
-    """可比较的排序键：数字段升序，且 ……-rc1 < 正式版（semver §11.4）。"""
-    major, minor, patch, pre = parse_semver(version)
+    """可比较的排序键：数字段升序，且 ……-rc1 < 正式版（semver §11.4）；缺省第 4 段视为 0。"""
+    major, minor, patch, rev, pre = parse_semver(version)
     if pre is None:
         pre_key = (1,)  # 正式版 > 任何预发布
     else:
@@ -428,7 +432,7 @@ def semver_sort_key(version: str):
             else:
                 ids.append((1, 0, part))
         pre_key = (0, tuple(ids))
-    return (major, minor, patch, pre_key)
+    return (major, minor, patch, rev, pre_key)
 
 
 def compare_semver(a: str, b: str) -> int:
@@ -551,7 +555,7 @@ def validate_manifest(manifest, where: str):
     allowed = {
         "manifestVersion", "id", "name", "description", "version", "author", "homepage",
         "license", "category", "capabilities", "protocols", "turbodl", "entry", "artifact",
-        "extensionPoints", "services", "supportEntries", "entryClass",
+        "extensionPoints", "services", "supportEntries", "entryClass", "platforms",
     }
     for key in manifest:
         if key not in allowed:
@@ -816,7 +820,7 @@ def cmd_verify(args) -> int:
 # --------------------------------------------------------------------------- 子命令：index
 
 MARKET_ONLY_KEYS = {
-    "summary", "description", "tags", "minHostVersion", "changelog", "releasedAt", "permissions",
+    "summary", "description", "tags", "minHostVersion", "changelog", "releasedAt", "permissions", "platforms",
 }
 
 
@@ -843,7 +847,7 @@ def _plugin_dir_for_script(plugin_dir: Path, manifest: dict):
             "{0} 插件的 entry.pluginClass 必须是插件目录内的{1}文件名（如 {2}），实际 {3!r}".format(
                 language,
                 "脚本" if language == "js" else "jar 包",
-                "parser.example-cloud.js" if language == "js" else "provider.quark.jar",
+                "parser.example-cloud.js" if language == "js" else "<id>.jar",
                 plugin_class,
             )
         )
@@ -1046,6 +1050,8 @@ def _build_index(args, backend, seed: bytes):
             "category": manifest["category"],
             "protocols": list(manifest.get("protocols") or []),
             "capabilities": list(manifest.get("capabilities") or []),
+            "platforms": list(manifest.get("platforms") or market.get("platforms") or ["windows", "android"]),
+            "abiMajor": int((manifest.get("turbodl") or {}).get("apiMajor", 1)),
             "tags": list(market.get("tags") or []),
             "homepage": manifest.get("homepage") or tree_base + "/" + repo_path,
             "sourceUrl": tree_base + "/" + repo_path,
@@ -1248,6 +1254,14 @@ def cmd_selftest(args) -> int:
         ("1.0.0-alpha", "1.0.0-beta", -1),
         ("1.0.0+build.9", "1.0.0", 0),
         ("1.0.0-rc.2", "1.0.0-rc.10", -1),
+        ("2.8.22", "26.12.28", -1),
+        ("27.01.15", "27.01.15.1", -1),
+        ("27.01.15-beta.1", "27.01.15", -1),
+        ("27.01.15", "27.1.15", 0),
+        ("27.01.15.0", "27.01.15", 0),
+        ("27.01.15.1", "27.01.15.2", -1),
+        ("27.01.15.1-beta.1", "27.01.15.1", -1),
+        ("27.01.15-beta.1+build.2", "27.01.15-beta.1", 0),
     ]
     bad_cases = []
     for left, right, expected in cases:

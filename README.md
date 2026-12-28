@@ -174,14 +174,16 @@ App 添加源时选，并且会**记进每个插件**（装完也能看到它来
 | `level` | 含义 | 生效时机 |
 |---|---|---|
 | `"js"`（L1） | 跑在应用内 JS 沙箱里 | 可热加载，装上或更新后**立即生效** |
-| `"native"`（L2） | 宿主进程内的 Kotlin/JVM 原生代码，能力与宿主等同、没有沙箱 | **必须重启 App** |
 
-`sign_plugin.py index` 会从 manifest 的 `entry.language` 自动推导（`js` → `"js"`，`kotlin` → `"native"`），
-**不要手写** —— 手写的那份迟早会与 `entry` 对不上。
+**本仓库现在只收 `js` 插件。** 曾经有过一档 `"native"`（L2，宿主进程内的 Kotlin/JVM
+原生代码，能力与宿主等同、没有沙箱），并发布过四个网盘 Provider；但 Android 高版本
+对动态 dex 加载的限制越来越严（10+ 禁可写 dex、14+ 更严），那一档**在手机端已暂时禁用**，
+那四个条目也一并从本仓库撤下。后续云取出 Windows 端时会在 Windows 端启用原生插件。
 
-目前本仓库里的插件全是 L1。L2 的加载机制（原生插件注册 Handler / Backend）尚未在 App 侧落地，
-所以写 `native` 的条目现在装不上 —— 那一档要等 [P16](https://github.com/jiayuxuan123/TurboDL) 完成。
-权威措辞见 [插件安全模型](https://github.com/jiayuxuan123/YunGet/blob/main/docs/PLUGIN-SECURITY.md#能力级别l1--l2)。
+`sign_plugin.py index` 会从 manifest 的 `entry.language` 推导 `level`
+（`js` → `"js"`），**不要手写** —— 手写的那份迟早会与 `entry` 对不上。
+`kotlin` 的条目仍会被索引成 `"native"`，但**现在的手机端 App 装不上它**，提交会被拒。
+权威措辞见 [插件安全模型](https://github.com/jiayuxuan123/YunGet/blob/main/docs/PLUGIN-SECURITY.md#能力级别手机上只有-l1)。
 
 签名只回答"这个脚本有没有被改动、是不是那把钥匙发的"，**不回答"作者写得好不好、会不会偷数据"**。
 所以：`community` 源的插件照样会被验签，但用户看到的应该是"未知来源"的提示。
