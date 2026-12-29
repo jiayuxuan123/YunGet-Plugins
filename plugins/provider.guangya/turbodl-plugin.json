@@ -3,7 +3,7 @@
   "id": "provider.guangya",
   "name": "光鸭网盘",
   "description": "光鸭网盘跨平台 ABI v2 网盘适配器，支持分享目录解析与免登直链获取。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.guangya",
   "license": "MIT",
@@ -14,6 +14,12 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account"
   ],
   "turbodl": {
     "apiMajor": 2,

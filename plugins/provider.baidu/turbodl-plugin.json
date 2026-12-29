@@ -3,7 +3,7 @@
   "id": "provider.baidu",
   "name": "百度网盘",
   "description": "百度网盘 ABI v2 跨平台提供者插件：支持分享链接解析、临时转存、三级动态取链与账号验活。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.baidu",
   "license": "MIT",
@@ -13,6 +13,14 @@
   ],
   "protocols": [
     "https"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

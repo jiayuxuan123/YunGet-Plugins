@@ -3,7 +3,7 @@
   "id": "provider.terabox",
   "name": "TeraBox",
   "description": "TeraBox 跨平台 ABI v2 网盘适配器，支持多镜像域名、jsToken 提取、提取码校验与直链获取。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.terabox",
   "license": "MIT",
@@ -14,6 +14,14 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

@@ -3,7 +3,7 @@
   "id": "provider.jianguoyun",
   "name": "坚果云",
   "description": "坚果云跨平台 ABI v2 网盘适配器，支持公开分享页直链提取与 WebDAV 地址解析。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.jianguoyun",
   "license": "MIT",
@@ -14,6 +14,12 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account"
   ],
   "turbodl": {
     "apiMajor": 2,

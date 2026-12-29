@@ -122,7 +122,7 @@ HOST_DEFAULT_GRANT = ("http", "crypto", "log", "time")
 _ID_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9][a-z0-9-]*)+$")
 _SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$")
 _PROTOCOL_RE = re.compile(r"^[a-z][a-z0-9+.-]{0,31}$")
-_CAPABILITY_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+)+\.cap\.[a-z0-9][a-z0-9.-]*$")
+_CAPABILITY_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+)+\.cap\.[a-z0-9][a-z0-9.-]*(?:@\d+\.\d+\.\d+)?$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -555,7 +555,7 @@ def validate_manifest(manifest, where: str):
     allowed = {
         "manifestVersion", "id", "name", "description", "version", "author", "homepage",
         "license", "category", "capabilities", "protocols", "turbodl", "entry", "artifact",
-        "extensionPoints", "services", "supportEntries", "entryClass", "platforms",
+        "extensionPoints", "services", "supportEntries", "entryClass", "platforms", "permissions",
     }
     for key in manifest:
         if key not in allowed:
@@ -595,6 +595,15 @@ def validate_manifest(manifest, where: str):
             for item in capabilities:
                 if not isinstance(item, str) or not _CAPABILITY_RE.match(item):
                     bad("capability 必须是命名空间形式 <ns>.cap.<name>：{0!r}".format(item))
+
+    permissions = manifest.get("permissions")
+    if permissions is not None:
+        if not isinstance(permissions, list):
+            bad("permissions 必须是数组")
+        else:
+            for item in permissions:
+                if not isinstance(item, str) or item not in ALL_ENGINE_PERMISSIONS:
+                    bad("permissions 必须是受支持的权限名 {0} 之一：{1!r}".format(list(ALL_ENGINE_PERMISSIONS), item))
 
     protocols = manifest.get("protocols")
     if protocols is not None:
@@ -791,8 +800,102 @@ def load_public_key(key_id: str, keys_dir: Path, explicit_path: Path = None):
     return path, decode_public_key(path.read_text(encoding="utf-8-sig"))
 
 
+def _verify_index(args, backend, backend_name: str) -> int:
+    index_path = Path(args.index)
+    if not index_path.is_file():
+        raise ToolError("索引文件不存在：{0}".format(index_path))
+    index_doc = read_json(index_path)
+    plugins = index_doc.get("plugins") or []
+    if not isinstance(plugins, list) or not plugins:
+        raise ToolError("索引中没有 plugins 条目：{0}".format(index_path))
+
+    plugins_dir = Path(args.plugins_dir) if args.plugins_dir else (index_path.resolve().parent / "plugins")
+    keys_dir = Path(args.keys_dir)
+    key_cache = {}
+
+    ok_count = 0
+    fail_count = 0
+    for entry in plugins:
+        pid = entry.get("id") or "<unknown>"
+        versions = entry.get("versions") or []
+        if not versions:
+            print("FAIL {0}: 缺少 versions".format(pid))
+            fail_count += 1
+            continue
+        latest = versions[0]
+        ver = latest.get("version") or "?"
+        sig_b64 = (latest.get("signature") or "").strip()
+        sha_expected = (latest.get("sha256") or "").strip().lower()
+        key_id = (latest.get("keyId") or args.key_id or "").strip()
+        if not sig_b64 or not sha_expected or not key_id:
+            print("FAIL {0}@{1}: 缺少 signature/sha256/keyId".format(pid, ver))
+            fail_count += 1
+            continue
+        try:
+            signature = base64.b64decode(sig_b64, validate=True)
+        except Exception as exc:  # noqa: BLE001
+            print("FAIL {0}@{1}: signature 不是合法 base64 ({2})".format(pid, ver, exc))
+            fail_count += 1
+            continue
+        if len(signature) != 64:
+            print("FAIL {0}@{1}: signature 长度非 64 字节 ({2})".format(pid, ver, len(signature)))
+            fail_count += 1
+            continue
+
+        # 定位本地脚本/载荷文件
+        script_path = None
+        dl_url = latest.get("downloadUrl") or ""
+        if "/plugins/" in dl_url:
+            rel = dl_url.split("/plugins/", 1)[1].split("?", 1)[0]
+            from urllib.parse import unquote
+            candidate = plugins_dir / unquote(rel)
+            if candidate.is_file():
+                script_path = candidate
+        if script_path is None:
+            manifest_path = plugins_dir / pid / "turbodl-plugin.json"
+            if manifest_path.is_file():
+                m = read_json(manifest_path)
+                e = m.get("entry") or {}
+                if e.get("pluginClass"):
+                    candidate = plugins_dir / pid / e["pluginClass"]
+                    if candidate.is_file():
+                        script_path = candidate
+        if script_path is None:
+            print("FAIL {0}@{1}: 找不到本地载荷文件".format(pid, ver))
+            fail_count += 1
+            continue
+
+        if key_id not in key_cache:
+            key_cache[key_id] = load_public_key(key_id, keys_dir, args.public_key)
+        _, public = key_cache[key_id]
+
+        data = read_bytes(script_path)
+        sha_actual = sha256_hex(data)
+        if sha_actual != sha_expected:
+            print("FAIL {0}@{1}: sha256 不匹配 (expected={2}, actual={3})".format(
+                pid, ver, sha_expected[:12], sha_actual[:12]
+            ))
+            fail_count += 1
+            continue
+        if not backend.verify(public, data, signature):
+            print("FAIL {0}@{1}: Ed25519 验签失败 (keyId={2})".format(pid, ver, key_id))
+            fail_count += 1
+            continue
+        print("OK   {0}@{1} ({2}, {3} bytes, keyId={4})".format(pid, ver, script_path.name, len(data), key_id))
+        ok_count += 1
+
+    print("summary  : {0} OK, {1} FAIL (backend={2})".format(ok_count, fail_count, backend_name))
+    return 0 if fail_count == 0 else 1
+
+
 def cmd_verify(args) -> int:
     backend, backend_name = _load_backend(args.backend)
+    if args.index:
+        return _verify_index(args, backend, backend_name)
+
+    if not args.script or not args.signature or not args.key_id:
+        raise ToolError("单文件验签需要同时提供 script、--signature 和 --key-id；批量验签请使用 --index plugins.json")
+
     script_path = Path(args.script)
     if not script_path.is_file():
         raise ToolError("脚本不存在：{0}".format(script_path))
@@ -1311,10 +1414,12 @@ def build_parser() -> argparse.ArgumentParser:
     add_backend(sign)
     sign.set_defaults(func=cmd_sign)
 
-    verify = sub.add_parser("verify", help="验签（App 侧逻辑的参考实现），退出码 0/1")
-    verify.add_argument("script", help="脚本路径")
-    verify.add_argument("--signature", required=True, help="base64 签名（plugins.json 里的 signature）")
-    verify.add_argument("--key-id", required=True, help="密钥 id，用于定位 keys/<keyId>.pub")
+    verify = sub.add_parser("verify", help="验签（App 侧逻辑的参考实现），支持 --index 批量验签，退出码 0/1")
+    verify.add_argument("script", nargs="?", help="脚本路径（与 --index 互斥）")
+    verify.add_argument("--index", help="批量验签 plugins.json 中全部插件最新版")
+    verify.add_argument("--plugins-dir", help="配合 --index 使用，指定本地 plugins 目录（默认与索引同级的 plugins/）")
+    verify.add_argument("--signature", help="base64 签名（plugins.json 里的 signature）")
+    verify.add_argument("--key-id", help="密钥 id，用于定位 keys/<keyId>.pub")
     verify.add_argument("--keys-dir", default="keys", help="公钥目录（默认 keys/）")
     verify.add_argument("--public-key", help="直接指定公钥文件（覆盖 --key-id 的定位规则）")
     add_backend(verify)

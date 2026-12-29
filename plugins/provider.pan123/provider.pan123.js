@@ -1,5 +1,5 @@
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.pan123', name: '123云盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.pan123', name: '123云盘', version: '2.1.0', author: 'YunGet' });
 
 var API_BASE = 'https://yun.123pan.cn';
 var DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0 Safari/537.36';
@@ -12,9 +12,33 @@ var RE_PAN123_SK = /123(?:pan|\d+)\.(?:com|cn)\/[^?\s]*[?&]sk=([A-Za-z0-9_-]+)/i
 var RE_PWD_URL = /[?&#](?:pwd|password|pass|passcode|code|p)=([A-Za-z0-9]{4,8})/i;
 var RE_PWD_TEXT = /(?:提取码|访问码|密码)[：:\s]*([A-Za-z0-9]{4,8})/;
 
+var STORAGE_KEY = 'provider.pan123.panel';
 var panelState = {
   followAutoRedirect: true
 };
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.followAutoRedirect !== undefined) panelState.followAutoRedirect = Boolean(saved.followAutoRedirect);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        followAutoRedirect: panelState.followAutoRedirect
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 var CRC32_TABLE = (function () {
   var table = [];
@@ -106,6 +130,13 @@ function sanitizeFileName(name) {
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
   if (cleaned === '') return 'pan123_file.bin';
+  if (cleaned.length <= 80) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 80 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 80);
 }
 
@@ -499,7 +530,7 @@ plugin.registerCloudProvider({
     'https://*.123865.com/s/*',
     'https://*.123912.com/s/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'personalDrive', 'crc32Sign', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'personalDrive', 'crc32Sign', 'moveItems', 'verifyAccount'],
   loginSpec: {
     methods: ['token', 'webLogin'],
     webLoginUrl: 'https://www.123pan.com/',
@@ -560,8 +591,11 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_redirect') {
-        panelState.followAutoRedirect = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.followAutoRedirect;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_redirect') {
+        panelState.followAutoRedirect = val !== undefined ? Boolean(val) : !panelState.followAutoRedirect;
+        savePanelState();
         return { followAutoRedirect: panelState.followAutoRedirect };
       }
       return null;

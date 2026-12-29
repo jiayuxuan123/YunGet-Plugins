@@ -8,8 +8,8 @@
  *   - 可选账号凭证读取（仅在 host.capabilities() 包含 account 时访问）
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log'] });
-plugin.defineMeta({ id: 'provider.xunlei', name: '迅雷云盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log', 'account'] });
+plugin.defineMeta({ id: 'provider.xunlei', name: '迅雷云盘', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var UA_APP = 'ANDROID-com.xunlei.downloadprovider/8.31.0.9726 netWorkType/5G appid/40 deviceName/Xiaomi_M2004j7ac deviceModel/M2004J7AC OSVersion/12 protocolVersion/301 platformVersion/10 sdkVersion/512000 Oauth2Client/0.9 (Linux 4_14_186-perf-gddfs8vbb238b) (JAVA 0)';
@@ -57,6 +57,13 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 

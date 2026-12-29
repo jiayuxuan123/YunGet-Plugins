@@ -1,5 +1,5 @@
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.baidu', name: '百度网盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.baidu', name: '百度网盘', version: '2.1.0', author: 'YunGet' });
 
 var BAIDU_APP_VERSION = '13.15.4';
 var BAIDU_APP_UA = 'netdisk;13.15.4;piano;android-android;16;JSbridge4.4.0;jointBridge;1.1.0;';
@@ -13,6 +13,7 @@ var RE_PWD_URL = /[?&#](?:pwd|password|pass|passcode|code|p)=([A-Za-z0-9]{4,8})/
 var RE_PWD_TEXT = /(?:提取码|访问码|密码)[：:\s]*([A-Za-z0-9]{4,8})/;
 var RE_FRAG_PATH = /(?:^|[#?&\/])path=([^&#]+)/i;
 
+var STORAGE_KEY = 'provider.baidu.panel';
 var panelState = {
   maxConnections: 4,
   usePreviewTier: true
@@ -20,16 +21,46 @@ var panelState = {
 
 function hasPermission(name) {
   try {
-    if (!host || typeof host.capabilities !== 'function') return false;
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
+    if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     if (!caps) return false;
     var list = caps.granted || caps.permissions || [];
     for (var i = 0; i < list.length; i++) {
-      if (String(list[i]).toLowerCase() === name) return true;
+      if (String(list[i]).toLowerCase() === String(name).toLowerCase()) return true;
     }
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.maxConnections !== undefined) {
+          var mc = parseInt(saved.maxConnections, 10);
+          if (!isNaN(mc) && mc >= 1 && mc <= 16) panelState.maxConnections = mc;
+        }
+        if (saved.usePreviewTier !== undefined) panelState.usePreviewTier = Boolean(saved.usePreviewTier);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        maxConnections: panelState.maxConnections,
+        usePreviewTier: panelState.usePreviewTier
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function readInput(input) {
   if (input && input.input !== undefined) return String(input.input);
@@ -56,6 +87,13 @@ function sanitizeFileName(name) {
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
   if (cleaned === '') return 'baidu_file.bin';
+  if (cleaned.length <= 80) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 80 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 80);
 }
 
@@ -312,7 +350,10 @@ function ensureTempDir(cookie, bdstoken) {
     });
     var list = (lr.data && lr.data.list) || [];
     for (var i = 0; i < list.length; i++) {
-      if (String(list[i].isdir) === '1' && list[i].path === TEMP_DIR) return TEMP_DIR;
+      if (String(list[i].isdir) === '1' && list[i].path === TEMP_DIR) {
+        lazyCleanupOldBaiduTemp(cookie, bdstoken);
+        return TEMP_DIR;
+      }
     }
   } catch (e) {}
   var createUrl = 'https://pan.baidu.com/api/create?a=commit&channel=chunlei&web=1&app_id=250528&clienttype=0&bdstoken=' + encodeURIComponent(bdstoken);
@@ -366,12 +407,44 @@ function transferShare(cookie, bdstoken, shareId, uk, sekey, fsId, toDir) {
   };
 }
 
+function scheduleTempCleanup(_fn) {
+  // 统一交由下次 ensureTempDir 惰性清理超过 30 分钟的旧临时文件，避免同步删除导致下载中直链 404/403
+}
+
+function lazyCleanupOldBaiduTemp(cookie, bdstoken) {
+  if (!bdstoken) return;
+  try {
+    var nowSec = Math.floor(new Date().getTime() / 1000);
+    var listUrl = 'https://pan.baidu.com/api/list?dir=' + encodeURIComponent(TEMP_DIR) + '&num=100&channel=chunlei&web=1&app_id=250528&clienttype=0';
+    var lr = httpJson({
+      url: listUrl,
+      method: 'GET',
+      headers: { 'Cookie': cookie, 'User-Agent': DESKTOP_UA, 'Referer': 'https://pan.baidu.com/disk/main' }
+    });
+    var list = (lr.data && lr.data.list) || [];
+    var stalePaths = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (!it || !it.path) continue;
+      var mtime = Number(it.server_mtime || it.local_mtime || 0);
+      if (mtime > 0 && (nowSec - mtime) >= 1800) {
+        stalePaths.push(String(it.path));
+      }
+    }
+    if (stalePaths.length > 0) {
+      deleteTempPaths(cookie, bdstoken, stalePaths);
+    }
+  } catch (e) {}
+}
 function deleteTempPath(cookie, bdstoken, targetPath) {
-  if (!targetPath || !bdstoken) return;
+  if (targetPath) deleteTempPaths(cookie, bdstoken, [targetPath]);
+}
+function deleteTempPaths(cookie, bdstoken, targetPaths) {
+  if (!targetPaths || targetPaths.length === 0 || !bdstoken) return;
   try {
     var u = 'https://pan.baidu.com/api/filemanager?async=2&onnest=fail&opera=delete&bdstoken=' +
       encodeURIComponent(bdstoken) + '&newVerify=1&clienttype=0&app_id=250528&web=1';
-    var body = 'filelist=' + encodeURIComponent(JSON.stringify([targetPath]));
+    var body = 'filelist=' + encodeURIComponent(JSON.stringify(targetPaths));
     httpJson({
       url: u,
       method: 'POST',
@@ -650,7 +723,12 @@ function getDownloadUrl(args) {
   }
 
   if (cleanupPath) {
-    deleteTempPath(cookie, cleanupPath, cleanupBdstoken);
+    var cleanCookie = cookie;
+    var cleanTok = cleanupBdstoken;
+    var cleanPath = cleanupPath;
+    scheduleTempCleanup(function () {
+      deleteTempPath(cleanCookie, cleanTok, cleanPath);
+    });
   }
   if (foundUrl) {
     return { url: foundUrl, headers: dlHeaders, maxConnections: panelState.maxConnections };
@@ -921,13 +999,17 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_preview') {
-        panelState.usePreviewTier = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.usePreviewTier;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_preview') {
+        panelState.usePreviewTier = val !== undefined ? Boolean(val) : !panelState.usePreviewTier;
+        savePanelState();
         return { usePreviewTier: panelState.usePreviewTier };
       }
-      if (ev.actionId === 'set_max_conn') {
-        var n = parseInt(ev.value, 10);
+      if (id === 'set_max_conn') {
+        var n = parseInt(val, 10);
         if (!isNaN(n) && n >= 1 && n <= 16) panelState.maxConnections = n;
+        savePanelState();
         return { maxConnections: panelState.maxConnections };
       }
       return null;

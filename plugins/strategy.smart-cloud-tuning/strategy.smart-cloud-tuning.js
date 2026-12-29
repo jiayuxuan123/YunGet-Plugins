@@ -6,12 +6,12 @@
  * UI 面板仅在宿主授予 `ui` 权限时注册（YunUI 0.7.0 RenderIR）。
  */
 
-plugin.requires({ permissions: ['strategy', 'log'], abiMajor: 2 });
+plugin.requires({ permissions: ['strategy', 'log', 'ui', 'storage'], abiMajor: 2 });
 
 plugin.defineMeta({
   id: "strategy.smart-cloud-tuning",
   name: "智能云调优策略",
-  version: "2.0.0",
+  version: "2.1.0",
   author: "YunGet"
 });
 
@@ -35,8 +35,12 @@ var state = {
   lastAction: "未触发"
 };
 
+var STORAGE_KEY = "strategy.smart-cloud-tuning.config";
+
 function hasCapability(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === "function") return Boolean(host.hasCapability(name));
     var caps = host.capabilities();
     if (!caps) return false;
     var list = Object.prototype.toString.call(caps.granted) === "[object Array]"
@@ -49,6 +53,37 @@ function hasCapability(name) {
   } catch (e) {
     return false;
   }
+}
+
+function loadConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.get === "function") {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === "object") {
+        if (saved.autoDownshift !== undefined) state.autoDownshift = Boolean(saved.autoDownshift);
+        if (saved.tailRecovery !== undefined) state.tailRecovery = Boolean(saved.tailRecovery);
+        if (saved.minConnections !== undefined) state.minConnections = clampInt(saved.minConnections, 1, 16, state.minConnections);
+        if (saved.retryDelayMs !== undefined) state.retryDelayMs = clampInt(saved.retryDelayMs, 1000, 15000, state.retryDelayMs);
+        if (saved.tailReclaimMs !== undefined) state.tailReclaimMs = clampInt(saved.tailReclaimMs, 1000, 15000, state.tailReclaimMs);
+        if (typeof saved.http1Hosts === "string") state.http1Hosts = saved.http1Hosts;
+      }
+    }
+  } catch (e) {}
+}
+
+function saveConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.set === "function") {
+      host.storage.set(STORAGE_KEY, {
+        autoDownshift: state.autoDownshift,
+        tailRecovery: state.tailRecovery,
+        minConnections: state.minConnections,
+        retryDelayMs: state.retryDelayMs,
+        tailReclaimMs: state.tailReclaimMs,
+        http1Hosts: state.http1Hosts
+      });
+    }
+  } catch (e) {}
 }
 
 function clampInt(val, min, max, fallback) {
@@ -269,30 +304,36 @@ function renderPanel() {
 function handlePanelAction(ev) {
   if (!ev || typeof ev !== "object") return { ok: false };
   var id = String(ev.actionId || ev.fieldId || ev.eventId || "");
-  var val = ev.value !== undefined ? ev.value : ev.payload;
+  var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
 
   if (id === "autoDownshift") {
     state.autoDownshift = toBool(val, state.autoDownshift);
+    saveConfigState();
     return { ok: true };
   }
   if (id === "tailRecovery") {
     state.tailRecovery = toBool(val, state.tailRecovery);
+    saveConfigState();
     return { ok: true };
   }
   if (id === "minConnections") {
     state.minConnections = clampInt(val, 1, 16, state.minConnections);
+    saveConfigState();
     return { ok: true };
   }
   if (id === "retryDelayMs") {
     state.retryDelayMs = clampInt(val, 1000, 15000, state.retryDelayMs);
+    saveConfigState();
     return { ok: true };
   }
   if (id === "tailReclaimMs") {
     state.tailReclaimMs = clampInt(val, 1000, 15000, state.tailReclaimMs);
+    saveConfigState();
     return { ok: true };
   }
   if (id === "http1Hosts") {
     state.http1Hosts = parseHostList(val).join(", ");
+    saveConfigState();
     return { ok: true };
   }
   if (id === "reset_defaults") {
@@ -303,10 +344,13 @@ function handlePanelAction(ev) {
     state.tailReclaimMs = DEFAULT_CONFIG.tailReclaimMs;
     state.http1Hosts = DEFAULT_CONFIG.http1Hosts;
     state.lastAction = "已恢复默认";
+    saveConfigState();
     return { ok: true, reset: true };
   }
   return { ok: false };
 }
+
+loadConfigState();
 
 plugin.registerStrategyLayer({
   priority: 150,

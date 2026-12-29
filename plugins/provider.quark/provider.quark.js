@@ -1,5 +1,5 @@
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log'] });
-plugin.defineMeta({ id: 'provider.quark', name: '夸克网盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.quark', name: '夸克网盘', version: '2.1.0', author: 'YunGet' });
 
 var API_SHARE = 'https://drive-h.quark.cn';
 var API_PC = 'https://drive-pc.quark.cn';
@@ -15,6 +15,7 @@ var RE_SHARE = /pan\.quark\.cn\/s\/([A-Za-z0-9]+)/i;
 var RE_PWD_URL = /[?&#](?:pwd|password|pass|passcode|code|p)=([A-Za-z0-9]{4,8})/i;
 var RE_PWD_TEXT = /(?:提取码|访问码|密码)[：:\s]*([A-Za-z0-9]{4,8})/;
 
+var STORAGE_KEY = 'provider.quark.panel';
 var panelState = {
   noSaveDirect: true,
   autoCleanupTemp: true
@@ -22,16 +23,43 @@ var panelState = {
 
 function hasPermission(name) {
   try {
-    if (!host || typeof host.capabilities !== 'function') return false;
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
+    if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     if (!caps) return false;
     var list = caps.granted || caps.permissions || [];
     for (var i = 0; i < list.length; i++) {
-      if (String(list[i]).toLowerCase() === name) return true;
+      if (String(list[i]).toLowerCase() === String(name).toLowerCase()) return true;
     }
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.noSaveDirect !== undefined) panelState.noSaveDirect = Boolean(saved.noSaveDirect);
+        if (saved.autoCleanupTemp !== undefined) panelState.autoCleanupTemp = Boolean(saved.autoCleanupTemp);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        noSaveDirect: panelState.noSaveDirect,
+        autoCleanupTemp: panelState.autoCleanupTemp
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function readInput(input) {
   if (input && input.input !== undefined) return String(input.input);
@@ -58,6 +86,13 @@ function sanitizeFileName(name) {
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
   if (cleaned === '') return 'quark_file.bin';
+  if (cleaned.length <= 80) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 80 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 80);
 }
 
@@ -242,6 +277,42 @@ function createFolder(cookie, pdirFid, name) {
   return fid ? String(fid).trim() : '';
 }
 
+function scheduleTempCleanup(_fn) {
+  // 统一交由下次 ensureTempDir 惰性清理超过 30 分钟的旧临时目录，避免同步删除导致慢速大文件直链 404/403
+}
+
+function lazyCleanupOldTempSubDirs(cookie, baseDirFid) {
+  if (!panelState.autoCleanupTemp || !baseDirFid || baseDirFid === '0') return;
+  try {
+    var now = new Date().getTime();
+    var chkUrl = API_PC + '/1/clouddrive/file/sort?pr=' + PR + '&fr=pc&pdir_fid=' + encodeURIComponent(baseDirFid) + '&_page=1&_size=100';
+    var chk = httpJson({ url: chkUrl, method: 'GET', headers: baseHeaders(QUARK_DOWNLOAD_UA, cookie) });
+    var list = (chk.data && chk.data.data && chk.data.data.list) || [];
+    var staleFids = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (!it || !it.fid) continue;
+      var m = /^tr_(\d{10,})$/.exec(String(it.file_name || ''));
+      if (m) {
+        var createdAt = parseInt(m[1], 10);
+        if (!isNaN(createdAt) && (now - createdAt) >= 1800000) {
+          staleFids.push(String(it.fid));
+        }
+      }
+    }
+    if (staleFids.length > 0) {
+      var delHeaders = baseHeaders(QUARK_DOWNLOAD_UA, cookie);
+      delHeaders['Content-Type'] = 'application/json';
+      httpJson({
+        url: API_PC + '/1/clouddrive/file/delete?pr=' + PR + '&fr=pc',
+        method: 'POST',
+        headers: delHeaders,
+        body: JSON.stringify({ action_type: 2, filelist: staleFids, exclude_fids: [] })
+      });
+    }
+  } catch (e) {}
+}
+
 function ensureTempDir(cookie) {
   var listUrl = API_PC + '/1/clouddrive/file/sort?pr=' + PR + '&fr=pc&pdir_fid=0&_page=1&_size=100&_sort=file_type:asc,updated_at:desc';
   var baseDirFid = '';
@@ -257,6 +328,8 @@ function ensureTempDir(cookie) {
   } catch (e) {}
   if (!baseDirFid) {
     baseDirFid = createFolder(cookie, '0', TEMP_SAVE_DIR) || '0';
+  } else {
+    lazyCleanupOldTempSubDirs(cookie, baseDirFid);
   }
   var subDirFid = '';
   if (baseDirFid && baseDirFid !== '0') {
@@ -471,7 +544,12 @@ function getDownloadUrl(args) {
   }
 
   if (panelState.autoCleanupTemp && (cleanupSubDirFid || savedTempFid)) {
-    deleteTempDir(res.cookie || cookie, cleanupSubDirFid || savedTempFid, cleanupBaseDirFid);
+    var cleanCookie = res.cookie || cookie;
+    var cleanSub = cleanupSubDirFid || savedTempFid;
+    var cleanBase = cleanupBaseDirFid;
+    scheduleTempCleanup(function () {
+      deleteTempDir(cleanCookie, cleanSub, cleanBase);
+    });
   }
 
   var hdrs = { 'User-Agent': QUARK_DOWNLOAD_UA, 'Referer': SITE_REFERER };
@@ -720,12 +798,16 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_no_save') {
-        panelState.noSaveDirect = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.noSaveDirect;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_no_save') {
+        panelState.noSaveDirect = val !== undefined ? Boolean(val) : !panelState.noSaveDirect;
+        savePanelState();
         return { noSaveDirect: panelState.noSaveDirect };
       }
-      if (ev.actionId === 'toggle_cleanup') {
-        panelState.autoCleanupTemp = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.autoCleanupTemp;
+      if (id === 'toggle_cleanup') {
+        panelState.autoCleanupTemp = val !== undefined ? Boolean(val) : !panelState.autoCleanupTemp;
+        savePanelState();
         return { autoCleanupTemp: panelState.autoCleanupTemp };
       }
       return null;

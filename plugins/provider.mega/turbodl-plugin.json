@@ -3,7 +3,7 @@
   "id": "provider.mega",
   "name": "MEGA",
   "description": "MEGA 跨平台 ABI v2 网盘适配器，基于 g.api.mega.co.nz JSON-RPC 解析分享节点与加密流地址。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.mega",
   "license": "MIT",
@@ -14,6 +14,14 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

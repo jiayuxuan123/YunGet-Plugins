@@ -16,6 +16,66 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sign_plugin as sp  # noqa: E402
 
 
+STARTER_PACK_PLUGINS = [
+    "provider.quark",
+    "provider.uc",
+    "provider.baidu",
+    "provider.aliyun",
+    "provider.lanzou",
+    "provider.pan123",
+    "strategy.smart-cloud-tuning",
+    "postprocess.auto-organizer",
+    "parser.github-mirror-accelerator",
+    "userscript.web-media-helper",
+    "engine.aria2-bridge",
+]
+
+ALL_CLOUD_DRIVES_PLUGINS = [
+    "provider.aliyun",
+    "provider.baidu",
+    "provider.ctfile",
+    "provider.feijipan",
+    "provider.gdrive",
+    "provider.guangya",
+    "provider.ilanzou",
+    "provider.jianguoyun",
+    "provider.lanzou",
+    "provider.mega",
+    "provider.mobile139",
+    "provider.onedrive",
+    "provider.pan115",
+    "provider.pan123",
+    "provider.pikpak",
+    "provider.quark",
+    "provider.terabox",
+    "provider.tianyi",
+    "provider.uc",
+    "provider.weiyun",
+    "provider.wopan",
+    "provider.xunlei",
+    "strategy.smart-cloud-tuning",
+    "postprocess.auto-organizer",
+    "parser.github-mirror-accelerator",
+    "userscript.web-media-helper",
+    "engine.aria2-bridge",
+    "engine.ytdlp-bridge",
+]
+
+
+def _resolve_permissions(pid: str, manifest: dict, script_bytes: bytes) -> list[str]:
+    manifest_perms = manifest.get("permissions")
+    if isinstance(manifest_perms, list) and len(manifest_perms) > 0:
+        return [str(p) for p in manifest_perms]
+    try:
+        script_text = script_bytes.decode("utf-8-sig", errors="replace")
+        declared = sp.extract_declared_permissions(script_text)
+        if declared:
+            return list(declared)
+    except Exception:
+        pass
+    return []
+
+
 def build_modpack(
     plugins_dir: Path,
     plugin_ids: list[str],
@@ -38,15 +98,18 @@ def build_modpack(
         script_bytes = (pdir / script_name).read_bytes()
         digest = hashlib.sha256(script_bytes).hexdigest()
         entry_file = f"plugins/{pid}.js"
-        platforms = manifest.get("platforms") or ["windows", "android"]
+        platforms = manifest.get("platforms")
+        if not platforms:
+            platforms = ["windows"] if pid.startswith("engine.") else ["windows", "android"]
+        perms = _resolve_permissions(pid, manifest, script_bytes)
         lock_entries.append({
             "id": pid,
             "name": manifest.get("name") or pid,
             "version": manifest["version"],
             "entryFile": entry_file,
             "sha256": digest,
-            "platforms": platforms,
-            "capabilities": list(manifest.get("permissions") or manifest.get("capabilities") or []),
+            "platforms": list(platforms),
+            "capabilities": perms,
         })
         payloads.append((entry_file, script_bytes))
 
@@ -97,26 +160,26 @@ def main() -> int:
     ap.add_argument("--key", default="")
     ap.add_argument("--key-id", default="official-2026")
     ap.add_argument(
+        "--preset",
+        choices=("", "starter", "all-cloud-drives"),
+        default="",
+        help="预置整合包列表：starter 或 all-cloud-drives（22款网盘+通用跨端工具+桌面引擎桥接）",
+    )
+    ap.add_argument(
         "--plugins",
         nargs="+",
-        default=[
-            "provider.quark",
-            "provider.uc",
-            "provider.baidu",
-            "provider.aliyun",
-            "provider.lanzou",
-            "provider.pan123",
-            "strategy.smart-cloud-tuning",
-            "postprocess.auto-organizer",
-            "parser.github-mirror-accelerator",
-            "userscript.web-media-helper",
-            "engine.aria2-bridge",
-        ],
+        default=None,
     )
     args = ap.parse_args()
+    if args.plugins is not None:
+        plugin_ids = args.plugins
+    elif args.preset == "all-cloud-drives" or args.id == "all-cloud-drives":
+        plugin_ids = list(ALL_CLOUD_DRIVES_PLUGINS)
+    else:
+        plugin_ids = list(STARTER_PACK_PLUGINS)
     build_modpack(
         plugins_dir=Path(args.plugins_dir),
-        plugin_ids=args.plugins,
+        plugin_ids=plugin_ids,
         out_path=Path(args.out),
         pack_id=args.id,
         pack_name=args.name,

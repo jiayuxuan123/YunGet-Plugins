@@ -1,5 +1,5 @@
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.aliyun', name: '阿里云盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.aliyun', name: '阿里云盘', version: '2.1.0', author: 'YunGet' });
 
 var AUTH_TOKEN_URL = 'https://auth.aliyundrive.com/v2/account/token';
 var USER_GET_URL = 'https://user.alipan.com/v2/user/get';
@@ -14,22 +14,48 @@ var CANARY_WEB = 'client=web,app=adrive,version=v6.8.12';
 var CANARY_ANDROID = 'client=Android,app=adrive,version=v4.1.0';
 var RE_ALIYUN_SHARE = /(?:www\.)?(?:alipan|aliyundrive)\.com\/s\/([A-Za-z0-9]+)/i;
 
+var STORAGE_KEY = 'provider.aliyun.panel';
 var panelState = {
   preferAndroidCanary: false
 };
 
 function hasPermission(name) {
   try {
-    if (!host || typeof host.capabilities !== 'function') return false;
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
+    if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     if (!caps) return false;
     var list = caps.granted || caps.permissions || [];
     for (var i = 0; i < list.length; i++) {
-      if (String(list[i]).toLowerCase() === name) return true;
+      if (String(list[i]).toLowerCase() === String(name).toLowerCase()) return true;
     }
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.preferAndroidCanary !== undefined) panelState.preferAndroidCanary = Boolean(saved.preferAndroidCanary);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        preferAndroidCanary: panelState.preferAndroidCanary
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function readInput(input) {
   if (input && input.input !== undefined) return String(input.input);
@@ -56,6 +82,13 @@ function sanitizeFileName(name) {
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
   if (cleaned === '') return 'aliyun_file.bin';
+  if (cleaned.length <= 80) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 80 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 80);
 }
 
@@ -475,7 +508,7 @@ plugin.registerCloudProvider({
     'https://www.aliyundrive.com/s/*',
     'https://aliyundrive.com/s/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'personalDrive', 'tokenRefresh', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'personalDrive', 'tokenRefresh', 'verifyAccount'],
   loginSpec: {
     methods: ['token', 'webLogin'],
     webLoginUrl: 'https://www.alipan.com/',
@@ -517,8 +550,11 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_canary') {
-        panelState.preferAndroidCanary = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.preferAndroidCanary;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_canary') {
+        panelState.preferAndroidCanary = val !== undefined ? Boolean(val) : !panelState.preferAndroidCanary;
+        savePanelState();
         return { preferAndroidCanary: panelState.preferAndroidCanary };
       }
       return null;

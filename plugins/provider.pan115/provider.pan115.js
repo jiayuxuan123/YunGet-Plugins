@@ -1,5 +1,5 @@
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.pan115', name: '115网盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.pan115', name: '115网盘', version: '2.1.0', author: 'YunGet' });
 
 var DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 var PAN115_BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 115Browser/36.0.1';
@@ -41,9 +41,33 @@ var PAN115_MOD_HEX =
 
 var B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
+var STORAGE_KEY = 'provider.pan115.panel';
 var panelState = {
   preferChromeEndpoint: false
 };
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.preferChromeEndpoint !== undefined) panelState.preferChromeEndpoint = Boolean(saved.preferChromeEndpoint);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        preferChromeEndpoint: panelState.preferChromeEndpoint
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function hasPermission(name) {
   try {
@@ -83,6 +107,13 @@ function sanitizeFileName(name) {
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
   if (cleaned === '') return 'pan115_file.bin';
+  if (cleaned.length <= 80) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 80 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 80);
 }
 
@@ -828,8 +859,11 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_chrome') {
-        panelState.preferChromeEndpoint = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.preferChromeEndpoint;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_chrome') {
+        panelState.preferChromeEndpoint = val !== undefined ? Boolean(val) : !panelState.preferChromeEndpoint;
+        savePanelState();
         return { preferChromeEndpoint: panelState.preferChromeEndpoint };
       }
       return null;

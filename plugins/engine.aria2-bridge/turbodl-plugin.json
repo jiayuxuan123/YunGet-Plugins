@@ -3,7 +3,7 @@
   "id": "engine.aria2-bridge",
   "name": "aria2 引擎桥接",
   "description": "Windows 外部引擎 aria2 JSON-RPC 2.0 桥接插件：配置 RPC 端点、密钥令牌与最大连接数。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/engine.aria2-bridge",
   "license": "MIT",
@@ -14,6 +14,13 @@
   "protocols": [
     "http",
     "https"
+  ],
+  "permissions": [
+    "http",
+    "log",
+    "ui",
+    "storage",
+    "secrets"
   ],
   "platforms": [
     "windows"

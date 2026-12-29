@@ -3,7 +3,7 @@
   "id": "provider.uc",
   "name": "UC网盘",
   "description": "UC网盘 ABI v2 跨平台提供者插件：支持分享链接解析、临时转存取链与自动清理、账号验活。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.uc",
   "license": "MIT",
@@ -13,6 +13,15 @@
   ],
   "protocols": [
     "https"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

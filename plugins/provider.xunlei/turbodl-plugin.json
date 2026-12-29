@@ -3,7 +3,7 @@
   "id": "provider.xunlei",
   "name": "迅雷云盘",
   "description": "迅雷云盘跨平台 ABI v2 网盘适配器，内置 10 盐 captcha_sign 签名、分享解析与自动转存取链。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.xunlei",
   "license": "MIT",
@@ -14,6 +14,13 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account"
   ],
   "turbodl": {
     "apiMajor": 2,

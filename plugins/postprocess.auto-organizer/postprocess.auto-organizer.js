@@ -5,12 +5,12 @@
  * 并清理文件名末尾常见追踪后缀。UI 面板仅在宿主授予 `ui` 权限时注册（YunUI 0.7.0 RenderIR）。
  */
 
-plugin.requires({ permissions: ['log'], abiMajor: 2 });
+plugin.requires({ permissions: ['log', 'strategy', 'fs', 'ui', 'storage'], abiMajor: 2 });
 
 plugin.defineMeta({
   id: "postprocess.auto-organizer",
   name: "自动分类整理",
-  version: "2.0.0",
+  version: "2.1.0",
   author: "YunGet"
 });
 
@@ -50,8 +50,12 @@ var state = {
   lastResult: "无记录"
 };
 
+var STORAGE_KEY = "postprocess.auto-organizer.config";
+
 function hasCapability(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === "function") return Boolean(host.hasCapability(name));
     var caps = host.capabilities();
     if (!caps) return false;
     var list = Object.prototype.toString.call(caps.granted) === "[object Array]"
@@ -64,6 +68,39 @@ function hasCapability(name) {
   } catch (e) {
     return false;
   }
+}
+
+function loadConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.get === "function") {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === "object") {
+        if (saved.enabled !== undefined) state.enabled = Boolean(saved.enabled);
+        if (saved.stripTrackingSuffix !== undefined) state.stripTrackingSuffix = Boolean(saved.stripTrackingSuffix);
+        if (saved.routeVideos !== undefined) state.routeVideos = Boolean(saved.routeVideos);
+        if (saved.routeAudio !== undefined) state.routeAudio = Boolean(saved.routeAudio);
+        if (saved.routeArchives !== undefined) state.routeArchives = Boolean(saved.routeArchives);
+        if (saved.routeDocuments !== undefined) state.routeDocuments = Boolean(saved.routeDocuments);
+        if (saved.routeInstallers !== undefined) state.routeInstallers = Boolean(saved.routeInstallers);
+      }
+    }
+  } catch (e) {}
+}
+
+function saveConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.set === "function") {
+      host.storage.set(STORAGE_KEY, {
+        enabled: state.enabled,
+        stripTrackingSuffix: state.stripTrackingSuffix,
+        routeVideos: state.routeVideos,
+        routeAudio: state.routeAudio,
+        routeArchives: state.routeArchives,
+        routeDocuments: state.routeDocuments,
+        routeInstallers: state.routeInstallers
+      });
+    }
+  } catch (e) {}
 }
 
 function toBool(val, fallback) {
@@ -109,7 +146,14 @@ function sanitizeFileName(name) {
   while (cleaned.indexOf("..") >= 0) {
     cleaned = cleaned.replace("..", "_");
   }
-  return cleaned;
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf(".");
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
+  return cleaned.slice(0, 120);
 }
 
 function stripTracking(stem) {
@@ -256,15 +300,15 @@ function renderPanel() {
 function handlePanelAction(ev) {
   if (!ev || typeof ev !== "object") return { ok: false };
   var id = String(ev.actionId || ev.fieldId || ev.eventId || "");
-  var val = ev.value !== undefined ? ev.value : ev.payload;
+  var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
 
-  if (id === "enabled") { state.enabled = toBool(val, state.enabled); return { ok: true }; }
-  if (id === "stripTrackingSuffix") { state.stripTrackingSuffix = toBool(val, state.stripTrackingSuffix); return { ok: true }; }
-  if (id === "routeVideos") { state.routeVideos = toBool(val, state.routeVideos); return { ok: true }; }
-  if (id === "routeAudio") { state.routeAudio = toBool(val, state.routeAudio); return { ok: true }; }
-  if (id === "routeArchives") { state.routeArchives = toBool(val, state.routeArchives); return { ok: true }; }
-  if (id === "routeDocuments") { state.routeDocuments = toBool(val, state.routeDocuments); return { ok: true }; }
-  if (id === "routeInstallers") { state.routeInstallers = toBool(val, state.routeInstallers); return { ok: true }; }
+  if (id === "enabled") { state.enabled = toBool(val, state.enabled); saveConfigState(); return { ok: true }; }
+  if (id === "stripTrackingSuffix") { state.stripTrackingSuffix = toBool(val, state.stripTrackingSuffix); saveConfigState(); return { ok: true }; }
+  if (id === "routeVideos") { state.routeVideos = toBool(val, state.routeVideos); saveConfigState(); return { ok: true }; }
+  if (id === "routeAudio") { state.routeAudio = toBool(val, state.routeAudio); saveConfigState(); return { ok: true }; }
+  if (id === "routeArchives") { state.routeArchives = toBool(val, state.routeArchives); saveConfigState(); return { ok: true }; }
+  if (id === "routeDocuments") { state.routeDocuments = toBool(val, state.routeDocuments); saveConfigState(); return { ok: true }; }
+  if (id === "routeInstallers") { state.routeInstallers = toBool(val, state.routeInstallers); saveConfigState(); return { ok: true }; }
   if (id === "reset_defaults") {
     state.enabled = DEFAULT_CONFIG.enabled;
     state.stripTrackingSuffix = DEFAULT_CONFIG.stripTrackingSuffix;
@@ -274,10 +318,13 @@ function handlePanelAction(ev) {
     state.routeDocuments = DEFAULT_CONFIG.routeDocuments;
     state.routeInstallers = DEFAULT_CONFIG.routeInstallers;
     state.lastResult = "已恢复默认";
+    saveConfigState();
     return { ok: true, reset: true };
   }
   return { ok: false };
 }
+
+loadConfigState();
 
 plugin.registerPostProcessLayer({
   priority: 150,

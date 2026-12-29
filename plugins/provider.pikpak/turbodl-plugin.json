@@ -3,7 +3,7 @@
   "id": "provider.pikpak",
   "name": "PikPak",
   "description": "PikPak 跨平台 ABI v2 网盘适配器，内置多盐 captcha_sign、Token 刷新、分享解析与原文件取链。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pikpak",
   "license": "MIT",
@@ -14,6 +14,15 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

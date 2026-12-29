@@ -1,0 +1,9 @@
+{
+  "summary": "城通网盘 ABI v2 提供者：公开单文件解析、Web v4 token 交换与目录直链、OpenAPI v1 回退",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。支持公开单文件分享（webapi.ctfile.com/getfile.php 与 get_down_url.php，验证码明确报错）、新版 Web v4（api.ctfile.com/v4/user/auth/exchange-token、workspace/manage/list、file/browse/list、file/browse/fetch-url）以及旧版 OpenAPI v1 回退。",
+  "tags": ["网盘", "城通网盘", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，新增持久化 RenderIR 面板。",
+  "releasedAt": "2026-12-29T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

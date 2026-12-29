@@ -1,0 +1,9 @@
+{
+  "summary": "小飞机网盘 ABI v2 提供者：AES-128-ECB 纯 JS 加解密、分享解析与子目录浏览、直链解密、账号验活",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。内置纯 JS AES-128-ECB + PKCS7（Hex 输出，Key=dingHao-disk-app），对接 api.feijipan.com 官方接口：支持 /ws/getUuid、/ws/recommend/list（含子目录与提取码）、/ws/file/download 解密 downloadUrl、/app/user/account/map 账号验活与配额提取。",
+  "tags": ["网盘", "小飞机网盘", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，内置纯 JS AES-128-ECB 加解密与持久化 RenderIR 面板。",
+  "releasedAt": "2026-12-29T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

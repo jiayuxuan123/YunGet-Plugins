@@ -1,0 +1,9 @@
+{
+  "summary": "蓝奏优享 ABI v2 提供者：AES-128-ECB 纯 JS 加密、分享解析与子目录、302 直链跳转、账号验活与移动",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。内置纯 JS AES-128-ECB + PKCS7（Hex 输出，Key=lanZouY-disk-app），对接 apix.ilanzou.com 与 apis.ilanzou.com 官方接口：支持 /unproved/share/list（含子目录）、/unproved/file/redirect（跟随 302 或读 Location）、/proved/user/account/map 账号验活及 /proved/file/folder/move 文件移动。",
+  "tags": ["网盘", "蓝奏优享", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，内置纯 JS AES-128-ECB 与持久化 RenderIR 面板。",
+  "releasedAt": "2026-12-29T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

@@ -1,0 +1,44 @@
+{
+  "manifestVersion": "2.0",
+  "id": "provider.ctfile",
+  "name": "城通网盘",
+  "description": "城通网盘 ABI v2 跨平台提供者插件：支持公开单文件分享解析（含验证码提示）、Web v4（ctfile_session）空间/目录/直链与 OpenAPI v1 回退。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.ctfile",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.provider.ctfile"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account",
+    "ui",
+    "storage"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "provider.ctfile.js"
+  },
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser",
+    "turbo.uiPanel"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

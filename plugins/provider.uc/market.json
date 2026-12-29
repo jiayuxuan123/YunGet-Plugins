@@ -1,9 +1,17 @@
 {
   "summary": "UC网盘 ABI v2 提供者：分享解析、临时转存直链与自动清理、账号验活",
   "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方 UC 网盘 pc-api.uc.cn 接口：支持 sharepage/token + transfer_share/detail 分享列表解析、YunGet临时转存 自动转存并轮询取直链、失败/完成后清理临时目录，以及 __pus/__puus 账号验活。",
-  "tags": ["网盘", "UC", "CloudProvider", "ABI v2"],
+  "tags": [
+    "网盘",
+    "UC",
+    "CloudProvider",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，支持临时转存清理选项面板。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z",
-  "platforms": ["windows", "android"]
+  "platforms": [
+    "windows",
+    "android"
+  ]
 }

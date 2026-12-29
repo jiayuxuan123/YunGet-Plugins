@@ -10,15 +10,15 @@
  *   - 单文件 iframe / ajaxm.php / down_ip=1 / 验证并下载（ajax.php）全链路直链探测
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.lanzou', name: '蓝奏云', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account'] });
+plugin.defineMeta({ id: 'provider.lanzou', name: '蓝奏云', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var RE_LANZOU_HOST = /^(?:[a-z0-9-]+\.)*(?:lanzou[a-z0-9-]*|lan[zs]o[ux]|lanzn|woozooo)\.(?:com|net|org|cn)$/i;
 var RE_LANZOU_SHARE = /(?:^|[/.])(?:lanzou[a-z0-9-]*|lan[zs]o[ux]|lanzn)\.(?:com|net|org|cn)\/([A-Za-z0-9_-]+)/i;
 var RE_PWD_URL = /[?&#](?:pwd|password|pass|passcode|code|p)=([A-Za-z0-9]{4,8})/i;
 var RE_PWD_TEXT = /(?:提取码|访问码|密码)[：:\s]*([A-Za-z0-9]{4,8})/;
-var RE_ARG1 = /\barg1\s*=\s*'([0-9A-Fa-f]{40})'/;
+var RE_ARG1 = /\barg1\s*=\s*['"]([0-9A-Fa-f]{40})['"]/;
 var RE_TITLE = /<title>([^<]+)<\/title>/i;
 var RE_AJAX = /['"]?url['"]?\s*:\s*['"]([^'"]*ajaxm\.php[^'"]*)['"]/i;
 var RE_SIGN = /['"]?sign['"]?\s*:\s*['"]([^'"]+)['"]/i;
@@ -53,6 +53,13 @@ function sanitizeFileName(name) {
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
   if (!cleaned) return '';
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 
@@ -954,6 +961,14 @@ function resolveLanzouShare(args) {
       });
     }
     var fp = extractLanzouFolderParams(html, shareKey);
+    if (!(fp.t && fp.k)) {
+      if (isLanzouLockedPage(html) && !pwd) {
+        throw new Error('该蓝奏云文件夹需要提取码');
+      }
+      if (items.length === 0) {
+        throw new Error('蓝奏云页面结构变更或触发访问验证，请在浏览器打开确认后重试');
+      }
+    }
     if (fp.t && fp.k) {
       var ajaxUrl = absolutizeUrl(origin, fp.ajaxPath);
       var pwdToSend = pwd;
@@ -999,7 +1014,13 @@ function resolveLanzouShare(args) {
           if (pg === 1 && items.length === 0) throw new Error('蓝奏文件夹解析失败（zt=' + zt + '）');
           break;
         }
-        var arr = body && Object.prototype.toString.call(body.text) === '[object Array]' ? body.text : [];
+        if (!body || Object.prototype.toString.call(body.text) !== '[object Array]') {
+          if (pg === 1 && items.length === 0) {
+            throw new Error('蓝奏云页面结构变更或触发访问验证，请在浏览器打开确认后重试');
+          }
+          break;
+        }
+        var arr = body.text;
         if (arr.length === 0) break;
         var added = 0;
         for (var i = 0; i < arr.length; i++) {
@@ -1382,28 +1403,12 @@ function moveItems(args) {
   var dest = args ? String(args.destParentId || args.destDirId || args.targetDirId || '').trim() : '';
   dest = dest.replace(/^d:/, '') || '-1';
   try {
+    var params = fetchLanzouLoginParams(cookie);
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       var fid = String(typeof it === 'string' ? it : (it && it.id) || '').replace(/^f:/, '');
       if (!fid) continue;
-      var resp = host.http.request({
-        url: 'https://pc.woozooo.com/doupload.php',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Cookie': cookie,
-          'Referer': 'https://pc.woozooo.com/mydisk.php',
-          'User-Agent': UA_DESKTOP
-        },
-        body: encodeForm({ task: '20', folder_id: dest, file_id: fid }),
-        followRedirects: true,
-        timeoutMillis: 15000,
-        maxBytes: 1048576,
-        as: 'text'
-      });
-      if (!resp || resp.status >= 300) {
-        return { ok: false, error: '蓝奏云移动失败（HTTP ' + (resp ? resp.status : 0) + '）' };
-      }
+      lanzouDoupload(cookie, params.uid, params.vei, { task: '20', folder_id: dest, file_id: fid }, false);
     }
     return { ok: true, error: '' };
   } catch (e) {
@@ -1476,15 +1481,39 @@ plugin.registerParser({
       var res = resolveLanzouShare({ input: text });
       if (!res || !res.items || res.items.length === 0) return null;
       var out = [];
-      for (var i = 0; i < res.items.length; i++) {
+      var maxInline = 12;
+      for (var i = 0; i < res.items.length && out.length < maxInline; i++) {
         var it = res.items[i];
-        if (!it || it.isDir || !it.url) continue;
-        var digest = host.crypto.digest('SHA-256', it.url);
+        if (!it || it.isDir) continue;
+        var dlUrl = it.url || '';
+        var dlHeaders = it.headers || { 'User-Agent': UA_DESKTOP };
+        var dlName = it.name || 'lanzou_file';
+        var dlSize = it.size || 0;
+        if (!dlUrl) {
+          try {
+            var resolved = getDownloadUrl({
+              id: it.id,
+              path: it.path,
+              shareId: it.shareId || res.shareId,
+              shareToken: it.shareToken || ''
+            });
+            if (resolved && resolved.url) {
+              dlUrl = resolved.url;
+              dlHeaders = resolved.headers || dlHeaders;
+              dlName = resolved.fileName || dlName;
+              dlSize = resolved.size || dlSize;
+            }
+          } catch (subErr) {
+            host.log.debug('lanzou folder item resolve error:', subErr && subErr.message ? subErr.message : String(subErr));
+          }
+        }
+        if (!dlUrl) continue;
+        var digest = host.crypto.digest('SHA-256', dlUrl);
         out.push({
-          url: it.url,
-          fileName: sanitizeFileName(it.name) || 'lanzou_file',
-          size: it.size || 0,
-          headers: it.headers || { 'User-Agent': UA_DESKTOP },
+          url: dlUrl,
+          fileName: sanitizeFileName(dlName) || 'lanzou_file',
+          size: dlSize,
+          headers: dlHeaders,
           stableKey: 'lanzou-' + digest.hex.slice(0, 16),
           tags: { provider: 'lanzou', plugin: 'provider.lanzou' }
         });

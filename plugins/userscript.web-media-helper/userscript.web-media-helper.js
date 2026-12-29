@@ -10,7 +10,7 @@ plugin.requires({ permissions: ['webview', 'log'], abiMajor: 2 });
 plugin.defineMeta({
   id: "userscript.web-media-helper",
   name: "网页媒体嗅探助手",
-  version: "2.0.0",
+  version: "2.1.0",
   author: "YunGet"
 });
 
@@ -112,7 +112,13 @@ var USER_SCRIPT = [
   "      pageUrl: location.href,",
   "      title: (document.title || '').slice(0, 120)",
   "    };",
-  "    try { window.yungetBridge.postMessage(JSON.stringify(payload)); } catch (e) {}",
+  "    try {",
+  "      var msgStr = JSON.stringify(payload);",
+  "      if (window.yungetBridge.postMessage.length >= 2) window.yungetBridge.postMessage('web-media-helper', msgStr);",
+  "      else window.yungetBridge.postMessage(msgStr);",
+  "    } catch (e) {",
+  "      try { window.yungetBridge.postMessage('web-media-helper', JSON.stringify(payload)); } catch (e2) {}",
+  "    }",
   "  }",
   "  function scan() {",
   "    var videos = document.querySelectorAll('video');",
@@ -178,7 +184,8 @@ function recordItem(raw) {
   return entry;
 }
 
-function handleBridgeMessage(payload) {
+function handleBridgeMessage(scriptIdOrPayload, maybePayload) {
+  var payload = maybePayload !== undefined ? maybePayload : scriptIdOrPayload;
   var msg = payload;
   if (typeof msg === "string") {
     try { msg = JSON.parse(msg); } catch (e) { return { ok: false, accepted: 0 }; }
@@ -201,7 +208,7 @@ function handleBridgeMessage(payload) {
 plugin.registerWebViewScript({
   id: "web-media-helper",
   matches: ["https://*/*"],
-  runAt: "document-end",
+  runAt: "document_end",
   script: USER_SCRIPT,
   onBridgeMessage: handleBridgeMessage
 });

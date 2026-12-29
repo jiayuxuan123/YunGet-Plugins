@@ -1,9 +1,16 @@
 {
   "summary": "Google Drive 公开文件直链与大文件确认页解析",
   "description": "支持 `drive.google.com/file/d/*` 与 `open?id=*` 链接解析，自动提取大文件确认页参数，并在已授权账号 OAuth Token 时启用 Drive API v3 文件夹列举。",
-  "tags": ["Google Drive", "网盘", "ABI v2"],
+  "tags": [
+    "Google Drive",
+    "网盘",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z",
-  "platforms": ["windows", "android"]
+  "platforms": [
+    "windows",
+    "android"
+  ]
 }

@@ -1,0 +1,9 @@
+{
+  "summary": "腾讯微云 ABI v2 提供者：纯 JS DJB2 g_tk、3 种 Cookie 登录态、目录浏览与 https_download_url 直链",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。内置纯 JS DJB2 g_tk 计算，兼容 QQ/微信 OpenID、OAuth openid+access_token 与传统 p_skey 3 种 Cookie 登录态，对接 www.weiyun.com/webapp/json/{protocol}/{name}（DiskUserInfoGet、DiskDirList、DiskFileBatchDownload）。",
+  "tags": ["网盘", "腾讯微云", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，新增持久化 RenderIR 面板。",
+  "releasedAt": "2026-12-29T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

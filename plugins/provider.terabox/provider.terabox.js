@@ -7,8 +7,8 @@
  *   - 分享列表（/share/list & /api/shorturlinfo）与 dlink 返回
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.terabox', name: 'TeraBox', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.terabox', name: 'TeraBox', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var RE_TERABOX = /https?:\/\/(?:www\.)?((?:terabox|teraboxapp|1024terabox|1024tera|nephobox|4funbox|mirrobox)\.com)\/s\/([A-Za-z0-9_-]+)/i;
@@ -39,9 +39,17 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 
+var STORAGE_KEY = 'provider.terabox.panel';
 var panelState = {
   defaultDomain: 'www.terabox.com',
   preferShareListApi: true
@@ -49,6 +57,8 @@ var panelState = {
 
 function hasPermission(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
     if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     var list = (caps && (caps.granted || caps.permissions)) || [];
@@ -59,6 +69,31 @@ function hasPermission(name) {
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (typeof saved.defaultDomain === 'string' && saved.defaultDomain.trim()) panelState.defaultDomain = saved.defaultDomain.trim();
+        if (saved.preferShareListApi !== undefined) panelState.preferShareListApi = Boolean(saved.preferShareListApi);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        defaultDomain: panelState.defaultDomain,
+        preferShareListApi: panelState.preferShareListApi
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function hasCapability(name) {
   return hasPermission(name);
@@ -232,9 +267,13 @@ function resolveTeraBoxShare(args) {
     '&shorturl=' + encodeURIComponent(info.shorturl) + '&root=1&page=1&num=100';
   if (jsToken) listUrl += '&jsToken=' + encodeURIComponent(jsToken);
   if (sekey) listUrl += '&sekey=' + encodeURIComponent(sekey);
+  var shortInfoUrl = origin + '/api/shorturlinfo?app_id=250528&web=1&shorturl=' + encodeURIComponent(info.shorturl) + '&root=1';
+
+  var primaryUrl = panelState.preferShareListApi ? listUrl : shortInfoUrl;
+  var fallbackUrl = panelState.preferShareListApi ? shortInfoUrl : listUrl;
 
   var resp = host.http.request({
-    url: listUrl,
+    url: primaryUrl,
     method: 'GET',
     headers: headers,
     followRedirects: true,
@@ -247,7 +286,7 @@ function resolveTeraBoxShare(args) {
 
   if (!data || !data.list || data.list.length === 0) {
     var fbResp = host.http.request({
-      url: origin + '/api/shorturlinfo?app_id=250528&web=1&shorturl=' + encodeURIComponent(info.shorturl) + '&root=1',
+      url: fallbackUrl,
       method: 'GET',
       headers: headers,
       followRedirects: true,
@@ -584,8 +623,11 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_list_api') {
-        panelState.preferShareListApi = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.preferShareListApi;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_list_api') {
+        panelState.preferShareListApi = val !== undefined ? Boolean(val) : !panelState.preferShareListApi;
+        savePanelState();
         return { preferShareListApi: panelState.preferShareListApi };
       }
       return null;

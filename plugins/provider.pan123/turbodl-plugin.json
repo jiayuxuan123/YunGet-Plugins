@@ -3,7 +3,7 @@
   "id": "provider.pan123",
   "name": "123云盘",
   "description": "123云盘 ABI v2 跨平台提供者插件：支持分享链接解析、CRC32 签名取链、download-v2 解码与账号验活。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan123",
   "license": "MIT",
@@ -13,6 +13,14 @@
   ],
   "protocols": [
     "https"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

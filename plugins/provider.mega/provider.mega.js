@@ -7,8 +7,8 @@
  *   - 保留 URL fragment 中的解密密钥（key）供宿主端 AES-128-CTR 流式解密
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.mega', name: 'MEGA', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.mega', name: 'MEGA', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var MEGA_API = 'https://g.api.mega.co.nz/cs';
@@ -16,6 +16,7 @@ var RE_MEGA_FILE = /mega\.(?:nz|co\.nz)\/(?:file\/([A-Za-z0-9_-]+)#([A-Za-z0-9_-
 var RE_MEGA_FOLDER = /mega\.(?:nz|co\.nz)\/(?:folder\/([A-Za-z0-9_-]+)#([A-Za-z0-9_-]+)|#F!([A-Za-z0-9_-]+)!([A-Za-z0-9_-]+))/i;
 
 var megaReqSeq = 1;
+var STORAGE_KEY = 'provider.mega.panel';
 var panelState = {
   streamCipherLabel: 'AES-128-CTR',
   includeEncryptedMeta: true
@@ -23,6 +24,8 @@ var panelState = {
 
 function hasPermission(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
     if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     var list = (caps && (caps.granted || caps.permissions)) || [];
@@ -33,6 +36,29 @@ function hasPermission(name) {
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.includeEncryptedMeta !== undefined) panelState.includeEncryptedMeta = Boolean(saved.includeEncryptedMeta);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        includeEncryptedMeta: panelState.includeEncryptedMeta
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function parseSidValue(raw) {
   var s = String(raw || '').trim();
@@ -104,6 +130,13 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 
@@ -439,8 +472,11 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_meta') {
-        panelState.includeEncryptedMeta = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.includeEncryptedMeta;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_meta') {
+        panelState.includeEncryptedMeta = val !== undefined ? Boolean(val) : !panelState.includeEncryptedMeta;
+        savePanelState();
         return { includeEncryptedMeta: panelState.includeEncryptedMeta };
       }
       return null;

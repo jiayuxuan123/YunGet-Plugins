@@ -7,8 +7,8 @@
  *   - POST api.guangyapan.com/userres/v1/get_share_download_url
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.guangya', name: '光鸭网盘', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account'] });
+plugin.defineMeta({ id: 'provider.guangya', name: '光鸭网盘', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var RE_GUANGYA = /guangyapan\.com\/s\/([A-Za-z0-9_-]+)/i;
@@ -38,6 +38,13 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 

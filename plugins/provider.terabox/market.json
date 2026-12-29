@@ -1,9 +1,16 @@
 {
   "summary": "TeraBox 分享解析与直链获取（支持多镜像域名）",
   "description": "支持 `terabox.com`、`teraboxapp.com`、`1024terabox.com`、`1024tera.com`、`nephobox.com` 等域名分享链接解析，内置 `jsToken` 提取、提取码校验与 `share/list` / `shorturlinfo` 回退。",
-  "tags": ["TeraBox", "网盘", "ABI v2"],
+  "tags": [
+    "TeraBox",
+    "网盘",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "首次发布跨平台 ABI v2 JS CloudProvider 插件。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z",
-  "platforms": ["windows", "android"]
+  "platforms": [
+    "windows",
+    "android"
+  ]
 }

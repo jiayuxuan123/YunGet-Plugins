@@ -7,8 +7,8 @@
  *   - 可选 Drive API v3（仅在 host.capabilities() 包含 account 且有 OAuth Token 时启用）
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.gdrive', name: 'Google Drive', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.gdrive', name: 'Google Drive', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var RE_GDRIVE_FILE = /drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i;
@@ -38,10 +38,18 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 
 var GDRIVE_API = 'https://www.googleapis.com/drive/v3';
+var STORAGE_KEY = 'provider.gdrive.panel';
 var panelState = {
   autoConfirmScanWarning: true,
   preferApiWhenLoggedIn: true
@@ -49,6 +57,8 @@ var panelState = {
 
 function hasPermission(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
     if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     var list = (caps && (caps.granted || caps.permissions)) || [];
@@ -59,6 +69,31 @@ function hasPermission(name) {
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.autoConfirmScanWarning !== undefined) panelState.autoConfirmScanWarning = Boolean(saved.autoConfirmScanWarning);
+        if (saved.preferApiWhenLoggedIn !== undefined) panelState.preferApiWhenLoggedIn = Boolean(saved.preferApiWhenLoggedIn);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        autoConfirmScanWarning: panelState.autoConfirmScanWarning,
+        preferApiWhenLoggedIn: panelState.preferApiWhenLoggedIn
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function hasCapability(name) {
   return hasPermission(name);
@@ -253,7 +288,7 @@ function resolveGDriveShare(args) {
   if (!m || !m[1]) throw new Error('未识别到 Google Drive 分享链接');
   var fileId = m[1];
   var accTok = (args && args.token) ? String(args.token) : getActiveToken();
-  if (accTok) {
+  if (accTok && panelState.preferApiWhenLoggedIn) {
     try {
       var apiItem = resolveGDriveFileViaApi(fileId, accTok);
       if (apiItem) return { title: apiItem.name, shareId: fileId, isDir: apiItem.isDir, items: [apiItem] };
@@ -284,7 +319,9 @@ function resolveGDriveShare(args) {
       var html = String(resp.body);
       var fnSpan = /class=["']uc-name-size["'][^>]*>\s*<a[^>]*>([^<]+)<\/a>/i.exec(html);
       if (fnSpan && fnSpan[1]) fileName = fnSpan[1].trim();
-      finalUrl = buildConfirmUrl(html, fileId);
+      if (panelState.autoConfirmScanWarning) {
+        finalUrl = buildConfirmUrl(html, fileId);
+      }
     }
   }
   fileName = sanitizeFileName(fileName) || ('gdrive_' + fileId);
@@ -561,12 +598,16 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_confirm') {
-        panelState.autoConfirmScanWarning = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.autoConfirmScanWarning;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_confirm') {
+        panelState.autoConfirmScanWarning = val !== undefined ? Boolean(val) : !panelState.autoConfirmScanWarning;
+        savePanelState();
         return { autoConfirmScanWarning: panelState.autoConfirmScanWarning };
       }
-      if (ev.actionId === 'toggle_api') {
-        panelState.preferApiWhenLoggedIn = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.preferApiWhenLoggedIn;
+      if (id === 'toggle_api') {
+        panelState.preferApiWhenLoggedIn = val !== undefined ? Boolean(val) : !panelState.preferApiWhenLoggedIn;
+        savePanelState();
         return { preferApiWhenLoggedIn: panelState.preferApiWhenLoggedIn };
       }
       return null;

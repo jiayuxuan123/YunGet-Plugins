@@ -10,6 +10,7 @@
   "category": "yung-support",
   "capabilities": [],
   "protocols": [],
+  "permissions": [],
   "turbodl": {
     "apiMajor": 1,
     "requiredApiVersion": "1.0.0"

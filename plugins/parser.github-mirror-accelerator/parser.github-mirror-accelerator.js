@@ -5,12 +5,12 @@
  * 并保留源地址用于失败自动回退。UI 面板仅在宿主授予 `ui` 权限时注册（YunUI 0.7.0 RenderIR）。
  */
 
-plugin.requires({ permissions: ['http', 'log'], abiMajor: 2 });
+plugin.requires({ permissions: ['http', 'log', 'strategy', 'ui', 'storage'], abiMajor: 2 });
 
 plugin.defineMeta({
   id: "parser.github-mirror-accelerator",
   name: "GitHub 镜像加速",
-  version: "2.0.0",
+  version: "2.1.0",
   author: "YunGet"
 });
 
@@ -34,8 +34,12 @@ var state = {
 var GITHUB_RELEASE_RE = /^https:\/\/github\.com\/[^\/\s]+\/[^\/\s]+\/releases\/download\/[^\s]+$/i;
 var GITHUB_RAW_RE = /^https:\/\/raw\.githubusercontent\.com\/[^\/\s]+\/[^\/\s]+\/[^\s]+$/i;
 
+var STORAGE_KEY = "parser.github-mirror-accelerator.config";
+
 function hasCapability(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === "function") return Boolean(host.hasCapability(name));
     var caps = host.capabilities();
     if (!caps) return false;
     var list = Object.prototype.toString.call(caps.granted) === "[object Array]"
@@ -48,6 +52,35 @@ function hasCapability(name) {
   } catch (e) {
     return false;
   }
+}
+
+function loadConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.get === "function") {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === "object") {
+        if (saved.enabled !== undefined) state.enabled = Boolean(saved.enabled);
+        if (saved.includeRaw !== undefined) state.includeRaw = Boolean(saved.includeRaw);
+        if (saved.fallbackToOrigin !== undefined) state.fallbackToOrigin = Boolean(saved.fallbackToOrigin);
+        if (typeof saved.mirrorPrefix === "string" && saved.mirrorPrefix.trim()) state.mirrorPrefix = saved.mirrorPrefix.trim();
+        if (typeof saved.fallbackMirrorPrefix === "string") state.fallbackMirrorPrefix = saved.fallbackMirrorPrefix.trim();
+      }
+    }
+  } catch (e) {}
+}
+
+function saveConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.set === "function") {
+      host.storage.set(STORAGE_KEY, {
+        enabled: state.enabled,
+        includeRaw: state.includeRaw,
+        fallbackToOrigin: state.fallbackToOrigin,
+        mirrorPrefix: state.mirrorPrefix,
+        fallbackMirrorPrefix: state.fallbackMirrorPrefix
+      });
+    }
+  } catch (e) {}
 }
 
 function toBool(val, fallback) {
@@ -256,23 +289,25 @@ function renderPanel() {
 function handlePanelAction(ev) {
   if (!ev || typeof ev !== "object") return { ok: false };
   var id = String(ev.actionId || ev.fieldId || ev.eventId || "");
-  var val = ev.value !== undefined ? ev.value : ev.payload;
+  var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
 
-  if (id === "enabled") { state.enabled = toBool(val, state.enabled); return { ok: true }; }
-  if (id === "includeRaw") { state.includeRaw = toBool(val, state.includeRaw); return { ok: true }; }
-  if (id === "fallbackToOrigin") { state.fallbackToOrigin = toBool(val, state.fallbackToOrigin); return { ok: true }; }
+  if (id === "enabled") { state.enabled = toBool(val, state.enabled); saveConfigState(); return { ok: true }; }
+  if (id === "includeRaw") { state.includeRaw = toBool(val, state.includeRaw); saveConfigState(); return { ok: true }; }
+  if (id === "fallbackToOrigin") { state.fallbackToOrigin = toBool(val, state.fallbackToOrigin); saveConfigState(); return { ok: true }; }
   if (id === "mirrorPrefix") {
     var p = normalizeMirrorPrefix(String(val || ""));
     if (!p) return { ok: false, error: "仅允许公网 HTTPS 镜像前缀" };
     state.mirrorPrefix = p;
+    saveConfigState();
     return { ok: true, mirrorPrefix: p };
   }
   if (id === "fallbackMirrorPrefix") {
     var s = String(val || "").trim();
-    if (!s) { state.fallbackMirrorPrefix = ""; return { ok: true }; }
+    if (!s) { state.fallbackMirrorPrefix = ""; saveConfigState(); return { ok: true }; }
     var sp = normalizeMirrorPrefix(s);
     if (!sp) return { ok: false, error: "仅允许公网 HTTPS 镜像前缀" };
     state.fallbackMirrorPrefix = sp;
+    saveConfigState();
     return { ok: true, fallbackMirrorPrefix: sp };
   }
   if (id === "reset_defaults") {
@@ -281,10 +316,13 @@ function handlePanelAction(ev) {
     state.fallbackToOrigin = DEFAULT_CONFIG.fallbackToOrigin;
     state.mirrorPrefix = DEFAULT_CONFIG.mirrorPrefix;
     state.fallbackMirrorPrefix = DEFAULT_CONFIG.fallbackMirrorPrefix;
+    saveConfigState();
     return { ok: true, reset: true };
   }
   return { ok: false };
 }
+
+loadConfigState();
 
 plugin.registerResolverLayer({
   priority: 150,

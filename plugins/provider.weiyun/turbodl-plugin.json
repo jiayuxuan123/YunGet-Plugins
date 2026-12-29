@@ -1,0 +1,43 @@
+{
+  "manifestVersion": "2.0",
+  "id": "provider.weiyun",
+  "name": "腾讯微云",
+  "description": "腾讯微云 ABI v2 跨平台提供者插件：内置纯 JS DJB2 g_tk 算法，兼容 3 种 Cookie 登录态，支持账号验活、目录分页浏览与批量下载直链获取。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.weiyun",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.provider.weiyun"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account",
+    "ui",
+    "storage"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "provider.weiyun.js"
+  },
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.uiPanel"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

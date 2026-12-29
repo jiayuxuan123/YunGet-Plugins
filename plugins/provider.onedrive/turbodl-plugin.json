@@ -3,7 +3,7 @@
   "id": "provider.onedrive",
   "name": "OneDrive",
   "description": "OneDrive 跨平台 ABI v2 网盘适配器，支持 1drv.ms 展开、Shares API 目录解析与 SharePoint 回退。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.onedrive",
   "license": "MIT",
@@ -14,6 +14,14 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

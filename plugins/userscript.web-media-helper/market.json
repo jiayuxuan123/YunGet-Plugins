@@ -1,8 +1,13 @@
 {
   "summary": "在公开 HTTPS 页面采集 <video>/<source>/.m3u8/.mpd 媒体链接并安全回传",
   "description": "## 功能\n\n- 通过受控 `registerWebViewScript` 注入（`@match: [\"https://*/*\"]`），受宿主浏览器顶层脚本开关控制。\n- 自动扫描公开页面中的 `<video>`、`<source>`、`.m3u8`、`.mpd` 链接并通过 `window.yungetBridge.postMessage` 上报。\n- 宿主回调端对 URL 进行去重并拒绝回环/私有/保留地址及 `blob:`/`data:`/`javascript:` 协议。\n\n## 权限\n\n仅申请 `webview` 权限，不申请网络请求、存储或账号能力。",
-  "tags": ["UserScript", "WebView", "媒体嗅探", "ABI v2"],
+  "tags": [
+    "UserScript",
+    "WebView",
+    "媒体嗅探",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "首次发布：WebView 媒体嗅探脚本与 onBridgeMessage URL 校验/去重处理。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z"
 }

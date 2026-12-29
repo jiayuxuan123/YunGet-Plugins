@@ -1,9 +1,17 @@
 {
   "summary": "Windows 外部 aria2 JSON-RPC 2.0 桥接与连接参数配置",
   "description": "## 功能\n\n- 提供 aria2 JSON-RPC 2.0 桥接配置与 `aria2.getVersion` 连通性检测。\n- 可配置 RPC 端点（默认 `http://127.0.0.1:6800/jsonrpc`）、Secret 令牌与最大连接数（1–16）。\n- 令牌仅在 RPC 请求体中以 `token:` 前缀传递，不写入日志。\n- 在宿主授予 `ui` 权限时提供 YunUI 0.7.0 原生配置面板。\n\n## 权限\n\n仅申请 `http` 权限用于访问用户配置的 aria2 RPC 端点。",
-  "tags": ["Windows", "aria2", "JSON-RPC", "外部引擎", "ABI v2"],
-  "platforms": ["windows"],
+  "tags": [
+    "Windows",
+    "aria2",
+    "JSON-RPC",
+    "外部引擎",
+    "ABI v2"
+  ],
+  "platforms": [
+    "windows"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "首次发布：aria2 JSON-RPC 2.0 配置面板、连通性测试与连接参数构造。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z"
 }

@@ -1,9 +1,17 @@
 {
   "summary": "阿里云盘 ABI v2 提供者：Token 刷新、个人网盘文件取链与账号验活",
   "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方阿里云盘接口：auth.aliyundrive.com/v2/account/token 刷新、user.alipan.com/v2/user/get 验活、api.alipan.com/adrive/v3/file/list 列目录、api.alipan.com/v2/file/get_download_url 与 /v2/file/get 双通道取链。注：设备会话 secp256k1 签名可由宿主传入 signature/pubKey。",
-  "tags": ["网盘", "阿里云盘", "CloudProvider", "ABI v2"],
+  "tags": [
+    "网盘",
+    "阿里云盘",
+    "CloudProvider",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，新增 Canary 通道选项面板。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z",
-  "platforms": ["windows", "android"]
+  "platforms": [
+    "windows",
+    "android"
+  ]
 }

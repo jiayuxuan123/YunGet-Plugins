@@ -1,0 +1,9 @@
+{
+  "summary": "联通沃盘 ABI v2 提供者：AES-128-CBC + MD5 签名、令牌自动续期、个人网盘浏览与直链获取",
+  "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用 host.crypto.aesCbcEncrypt/Decrypt 与 MD5 签名对接 panservice.mail.wo.cn/{channel}/dispatcher（AppQueryUser、AppRefreshToken、QueryAllFiles、GetDownloadUrlV2/GetDownloadUrl），兼容 H5 1001000035 与 App 1001000021 双端协议。",
+  "tags": ["网盘", "联通沃盘", "CloudProvider", "ABI v2"],
+  "minHostVersion": "26.12.28",
+  "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，新增持久化 RenderIR 面板。",
+  "releasedAt": "2026-12-29T00:00:00Z",
+  "platforms": ["windows", "android"]
+}

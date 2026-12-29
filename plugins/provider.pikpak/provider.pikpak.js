@@ -9,8 +9,8 @@
  *   - 可选账号凭证读取（仅在 host.capabilities() 包含 account 时访问）
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log'] });
-plugin.defineMeta({ id: 'provider.pikpak', name: 'PikPak', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.pikpak', name: 'PikPak', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var WEB_CID = 'YUMx5nI8ZU8Ap8pm';
@@ -63,9 +63,17 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 
+var STORAGE_KEY = 'provider.pikpak.panel';
 var panelState = {
   autoRefreshToken: true,
   preferAppUserAgent: true
@@ -73,6 +81,8 @@ var panelState = {
 
 function hasPermission(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
     if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     var list = (caps && (caps.granted || caps.permissions)) || [];
@@ -83,6 +93,31 @@ function hasPermission(name) {
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.autoRefreshToken !== undefined) panelState.autoRefreshToken = Boolean(saved.autoRefreshToken);
+        if (saved.preferAppUserAgent !== undefined) panelState.preferAppUserAgent = Boolean(saved.preferAppUserAgent);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        autoRefreshToken: panelState.autoRefreshToken,
+        preferAppUserAgent: panelState.preferAppUserAgent
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function hasCapability(name) {
   return hasPermission(name);
@@ -237,7 +272,7 @@ function refreshToken(cred) {
 }
 
 function pikpakRequestJson(cred, method, endpoint, bodyObj, action) {
-  if (!cred.accessToken && cred.refreshToken) {
+  if (panelState.autoRefreshToken && !cred.accessToken && cred.refreshToken) {
     try { refreshToken(cred); } catch (e) {}
   }
   var refreshedAuth = false;
@@ -282,7 +317,7 @@ function pikpakRequestJson(cred, method, endpoint, bodyObj, action) {
     var errCode = Number(out.error_code) || 0;
     var status = resp ? resp.status : 0;
 
-    if ((status === 401 || errCode === 4126 || errKey === 'unauthenticated') && !refreshedAuth && cred.refreshToken) {
+    if (panelState.autoRefreshToken && (status === 401 || errCode === 4126 || errKey === 'unauthenticated') && !refreshedAuth && cred.refreshToken) {
       refreshedAuth = true;
       try { refreshToken(cred); continue; } catch (e) {}
     }
@@ -367,7 +402,7 @@ function getDownloadUrl(args) {
     url: dl,
     fileName: sanitizeFileName(args.name || out.name || ''),
     size: Number(out.size) || 0,
-    headers: { 'User-Agent': APP_UA }
+    headers: { 'User-Agent': panelState.preferAppUserAgent ? APP_UA : UA_DESKTOP }
   };
 }
 
@@ -639,12 +674,16 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_refresh') {
-        panelState.autoRefreshToken = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.autoRefreshToken;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_refresh') {
+        panelState.autoRefreshToken = val !== undefined ? Boolean(val) : !panelState.autoRefreshToken;
+        savePanelState();
         return { autoRefreshToken: panelState.autoRefreshToken };
       }
-      if (ev.actionId === 'toggle_appua') {
-        panelState.preferAppUserAgent = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.preferAppUserAgent;
+      if (id === 'toggle_appua') {
+        panelState.preferAppUserAgent = val !== undefined ? Boolean(val) : !panelState.preferAppUserAgent;
+        savePanelState();
         return { preferAppUserAgent: panelState.preferAppUserAgent };
       }
       return null;

@@ -1,9 +1,17 @@
 {
   "summary": "123云盘 ABI v2 提供者：分享解析、CRC32 签名直链、download-v2 解码与 Bearer Token 验活",
   "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方 yun.123pan.cn 接口：/b/api/share/get 分享列表解析、纯 ES5 IEEE CRC32 签名调用 /b/api/share/download/info 与 /api/file/download_info 取链、download-v2 Base64 参数解码与 auto_redirect 跟随，以及 /b/api/user/info 验活。",
-  "tags": ["网盘", "123云盘", "CloudProvider", "ABI v2"],
+  "tags": [
+    "网盘",
+    "123云盘",
+    "CloudProvider",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，新增自动跟随重定向选项面板。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z",
-  "platforms": ["windows", "android"]
+  "platforms": [
+    "windows",
+    "android"
+  ]
 }

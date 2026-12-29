@@ -6,12 +6,12 @@
  * 密钥令牌绝不写入日志。
  */
 
-plugin.requires({ permissions: ['http', 'log'], abiMajor: 2 });
+plugin.requires({ permissions: ['http', 'log', 'ui', 'storage', 'secrets'], abiMajor: 2 });
 
 plugin.defineMeta({
   id: "engine.aria2-bridge",
   name: "aria2 引擎桥接",
-  version: "2.0.0",
+  version: "2.1.0",
   author: "YunGet"
 });
 
@@ -22,6 +22,8 @@ var DEFAULT_CONFIG = {
   maxConnections: 8
 };
 
+var STORAGE_KEY = "engine.aria2-bridge.config";
+var SECRET_KEY = "aria2.rpcSecret";
 var state = {
   enabled: DEFAULT_CONFIG.enabled,
   rpcEndpoint: DEFAULT_CONFIG.rpcEndpoint,
@@ -34,6 +36,8 @@ var state = {
 
 function hasCapability(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === "function") return Boolean(host.hasCapability(name));
     var caps = host.capabilities();
     if (!caps) return false;
     var list = Object.prototype.toString.call(caps.granted) === "[object Array]"
@@ -46,6 +50,49 @@ function hasCapability(name) {
   } catch (e) {
     return false;
   }
+}
+
+function loadConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.get === "function") {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === "object") {
+        if (saved.enabled !== undefined) state.enabled = Boolean(saved.enabled);
+        if (typeof saved.rpcEndpoint === "string" && saved.rpcEndpoint.trim()) state.rpcEndpoint = saved.rpcEndpoint.trim();
+        if (saved.maxConnections !== undefined) state.maxConnections = clampInt(saved.maxConnections, 1, 16, state.maxConnections);
+      }
+    }
+  } catch (e) {}
+  try {
+    if (host && host.secrets && hasCapability("secrets") && typeof host.secrets.get === "function") {
+      var sec = host.secrets.get(SECRET_KEY);
+      if (typeof sec === "string") state.rpcSecret = sec;
+    }
+  } catch (e) {}
+}
+
+function saveConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.set === "function") {
+      // 绝不将 rpcSecret 明文写入 host.storage；非敏感配置单独持久化
+      host.storage.set(STORAGE_KEY, {
+        enabled: state.enabled,
+        rpcEndpoint: state.rpcEndpoint,
+        maxConnections: state.maxConnections
+      });
+    }
+  } catch (e) {}
+  try {
+    if (host && host.secrets && hasCapability("secrets") && typeof host.secrets.set === "function") {
+      if (state.rpcSecret) {
+        host.secrets.set(SECRET_KEY, state.rpcSecret);
+      } else if (typeof host.secrets.delete === "function") {
+        host.secrets.delete(SECRET_KEY);
+      }
+    } else if (state.rpcSecret) {
+      state.lastStatus = "未授予 secrets 权限：RPC 密钥仅本次内存有效，重启后需重新填写";
+    }
+  } catch (e) {}
 }
 
 function clampInt(val, min, max, fallback) {
@@ -127,6 +174,17 @@ function callAria2Rpc(method, extraParams) {
   return { ok: true, result: parsed.result };
 }
 
+function formatAria2Error(msg) {
+  var raw = String(msg || "请求失败");
+  var low = raw.toLowerCase();
+  if (low.indexOf("loopback") >= 0 || low.indexOf("private") >= 0 || low.indexOf("ssrf") >= 0 ||
+      low.indexOf("reserved") >= 0 || low.indexOf("forbidden host") >= 0 || raw.indexOf("回环") >= 0 ||
+      raw.indexOf("内网") >= 0 || raw.indexOf("私有") >= 0) {
+    return "安全策略已拦截插件访问本机回环/内网地址（" + state.rpcEndpoint + "）。桌面端请在「设置 → 下载引擎」中直接原生挂载本机 aria2。";
+  }
+  return raw;
+}
+
 function probeRpcVersion() {
   try {
     var res = callAria2Rpc("aria2.getVersion", []);
@@ -135,10 +193,10 @@ function probeRpcVersion() {
       state.lastStatus = "已连接";
       return { ok: true, version: state.lastVersion };
     }
-    state.lastStatus = res.error || "连接失败";
+    state.lastStatus = formatAria2Error(res.error || "连接失败");
     return { ok: false, error: state.lastStatus };
   } catch (e) {
-    state.lastStatus = e && e.message ? String(e.message) : "请求失败";
+    state.lastStatus = formatAria2Error(e && e.message ? String(e.message) : "请求失败");
     return { ok: false, error: state.lastStatus };
   }
 }
@@ -201,21 +259,28 @@ function renderPanel() {
 function handlePanelAction(ev) {
   if (!ev || typeof ev !== "object") return { ok: false };
   var id = String(ev.actionId || ev.fieldId || ev.eventId || "");
-  var val = ev.value !== undefined ? ev.value : ev.payload;
+  var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
 
-  if (id === "enabled") { state.enabled = toBool(val, state.enabled); return { ok: true }; }
+  if (id === "enabled") {
+    state.enabled = toBool(val, state.enabled);
+    saveConfigState();
+    return { ok: true, enabled: state.enabled };
+  }
   if (id === "rpcEndpoint") {
     var ep = normalizeRpcEndpoint(String(val || ""));
     if (!ep) return { ok: false, error: "仅支持不含凭据的 http(s) RPC 端点" };
     state.rpcEndpoint = ep;
+    saveConfigState();
     return { ok: true, rpcEndpoint: ep };
   }
   if (id === "rpcSecret") {
     state.rpcSecret = String(val || "").replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 256);
+    saveConfigState();
     return { ok: true };
   }
   if (id === "maxConnections") {
     state.maxConnections = clampInt(val, 1, 16, state.maxConnections);
+    saveConfigState();
     return { ok: true, options: buildAddUriOptions(state.maxConnections) };
   }
   if (id === "test_connection") {
@@ -228,10 +293,13 @@ function handlePanelAction(ev) {
     state.maxConnections = DEFAULT_CONFIG.maxConnections;
     state.lastStatus = "已恢复默认";
     state.lastVersion = "-";
+    saveConfigState();
     return { ok: true, reset: true };
   }
   return { ok: false };
 }
+
+loadConfigState();
 
 if (hasCapability("ui")) {
   plugin.registerUiPanel({

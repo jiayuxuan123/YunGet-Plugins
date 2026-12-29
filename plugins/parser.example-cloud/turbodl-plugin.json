@@ -3,7 +3,7 @@
   "id": "parser.example-cloud",
   "name": "Example Cloud Parser",
   "description": "演示用 JS 插件：把 example:// 链接解析成一条可下载的 https 请求，包含权限声明、文件名清洗与签名校验样例。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/parser.example-cloud",
   "license": "MIT",
@@ -13,6 +13,10 @@
   ],
   "protocols": [
     "example"
+  ],
+  "permissions": [
+    "crypto",
+    "log"
   ],
   "turbodl": {
     "apiMajor": 1,

@@ -3,7 +3,7 @@
   "id": "provider.lanzou",
   "name": "蓝奏云",
   "description": "蓝奏云跨平台 ABI v2 网盘适配器，支持重定向跟随、acw_sc__v2 挑战自动解算、嵌套子目录与直链探测。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.lanzou",
   "license": "MIT",
@@ -14,6 +14,12 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account"
   ],
   "turbodl": {
     "apiMajor": 2,

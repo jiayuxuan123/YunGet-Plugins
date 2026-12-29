@@ -3,7 +3,7 @@
   "id": "postprocess.auto-organizer",
   "name": "自动分类整理",
   "description": "PostProcessLayer 后处理插件：将下载完成文件归类至 Videos/Audio/Archives/Documents/Installers 相对目录并清理追踪后缀。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/postprocess.auto-organizer",
   "license": "MIT",
@@ -12,6 +12,13 @@
     "dev.turbodl.cap.postprocess.auto-organizer"
   ],
   "protocols": [],
+  "permissions": [
+    "log",
+    "strategy",
+    "fs",
+    "ui",
+    "storage"
+  ],
   "turbodl": {
     "apiMajor": 2,
     "requiredApiVersion": "2.0.0"

@@ -33,7 +33,7 @@
 plugin.requires({ permissions: ['http', 'crypto', 'log'], abiMajor: 1 });
 
 // Self-reported identity. `name` is what the UI shows, `id`/`version` are what the market checks.
-plugin.defineMeta({ id: 'parser.example-cloud', name: 'Example Cloud Parser', version: '1.0.0' });
+plugin.defineMeta({ id: 'parser.example-cloud', name: 'Example Cloud Parser', version: '1.0.1' });
 
 var SCHEME = 'example://';
 var API_BASE = 'https://example.com';
@@ -121,6 +121,13 @@ function sanitizeFileName(name) {
   if (cleaned === '') return '';
   // 80 characters, not bytes: 80 CJK characters are 240 UTF-8 bytes, still inside the 255-byte
   // limit every common filesystem has.
+  if (cleaned.length <= 80) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 80 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 80);
 }
 

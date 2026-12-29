@@ -1,0 +1,44 @@
+{
+  "manifestVersion": "2.0",
+  "id": "provider.ilanzou",
+  "name": "蓝奏优享",
+  "description": "蓝奏优享 ABI v2 跨平台提供者插件：内置纯 JS AES-128-ECB 加解密，支持分享解析（含子目录）、302 直链重定向、账号验活与文件移动。",
+  "version": "2.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.ilanzou",
+  "license": "MIT",
+  "category": "turbodl-adapter",
+  "capabilities": [
+    "dev.turbodl.cap.provider.ilanzou"
+  ],
+  "protocols": [
+    "https"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account",
+    "ui",
+    "storage"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "js",
+    "pluginClass": "provider.ilanzou.js"
+  },
+  "extensionPoints": [
+    "turbo.providerAdapter",
+    "turbo.linkParser",
+    "turbo.uiPanel"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

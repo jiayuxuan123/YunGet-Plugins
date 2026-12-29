@@ -1,9 +1,17 @@
 {
   "summary": "夸克网盘 ABI v2 提供者：分享解析、免保存直链、临时转存自动清理与游客小文件取链",
   "description": "跨平台 JS CloudProvider 插件（Windows / Android）。复用官方夸克 Web/PC 接口：支持分享链接解析、登录态优先免保存直链（服务端拒绝时自动回退至 YunGet临时转存 并在取链后清理）、游客模式 ≤50MB 直链与 __pugs Cookie 提取，以及账号验活。",
-  "tags": ["网盘", "夸克", "CloudProvider", "ABI v2"],
+  "tags": [
+    "网盘",
+    "夸克",
+    "CloudProvider",
+    "ABI v2"
+  ],
   "minHostVersion": "26.12.28",
-  "changelog": "2.0.0：基于 ABI v2 重构为跨平台 CloudProvider 插件，新增免保存直链开关与 RenderIR 配置面板。",
+  "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
   "releasedAt": "2026-12-28T00:00:00Z",
-  "platforms": ["windows", "android"]
+  "platforms": [
+    "windows",
+    "android"
+  ]
 }

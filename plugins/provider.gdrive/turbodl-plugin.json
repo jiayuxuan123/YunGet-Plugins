@@ -3,7 +3,7 @@
   "id": "provider.gdrive",
   "name": "Google Drive",
   "description": "Google Drive 跨平台 ABI v2 网盘适配器，支持公开文件直链、确认页表单提取与可选 API v3。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.gdrive",
   "license": "MIT",
@@ -14,6 +14,14 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "log",
+    "account",
+    "ui",
+    "storage"
   ],
   "turbodl": {
     "apiMajor": 2,

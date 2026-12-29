@@ -3,7 +3,7 @@
   "id": "provider.mobile139",
   "name": "中国移动云盘",
   "description": "中国移动云盘（139）跨平台 ABI v2 网盘适配器，内置 AES-128-CBC 协议与 mcloud-sign 签名取链。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.mobile139",
   "license": "MIT",
@@ -14,6 +14,13 @@
   "protocols": [
     "https",
     "http"
+  ],
+  "permissions": [
+    "http",
+    "crypto",
+    "time",
+    "log",
+    "account"
   ],
   "turbodl": {
     "apiMajor": 2,

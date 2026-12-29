@@ -7,14 +7,15 @@
  *   - SharePoint / OneDrive for Business download=1 直链回退
  */
 
-plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log'] });
-plugin.defineMeta({ id: 'provider.onedrive', name: 'OneDrive', version: '2.0.0', author: 'YunGet' });
+plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
+plugin.defineMeta({ id: 'provider.onedrive', name: 'OneDrive', version: '2.1.0', author: 'YunGet' });
 
 var UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 var RE_ONEDRIVE = /https?:\/\/(?:1drv\.ms\/[^\s<>"']+|onedrive\.live\.com\/[^\s<>"']+|[a-z0-9-]+\.sharepoint\.com\/[^\s<>"']+)/i;
 
 var GRAPH_API = 'https://graph.microsoft.com/v1.0';
+var STORAGE_KEY = 'provider.onedrive.panel';
 var panelState = {
   preferDirectDownloadUrl: true,
   sharePointFallback: true
@@ -22,6 +23,8 @@ var panelState = {
 
 function hasPermission(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === 'function') return Boolean(host.hasCapability(name));
     if (typeof host.capabilities !== 'function') return false;
     var caps = host.capabilities();
     var list = (caps && (caps.granted || caps.permissions)) || [];
@@ -32,6 +35,31 @@ function hasPermission(name) {
   } catch (e) {}
   return false;
 }
+
+function loadPanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.get === 'function') {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === 'object') {
+        if (saved.preferDirectDownloadUrl !== undefined) panelState.preferDirectDownloadUrl = Boolean(saved.preferDirectDownloadUrl);
+        if (saved.sharePointFallback !== undefined) panelState.sharePointFallback = Boolean(saved.sharePointFallback);
+      }
+    }
+  } catch (e) {}
+}
+
+function savePanelState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability('storage')) && hasPermission('storage') && typeof host.storage.set === 'function') {
+      host.storage.set(STORAGE_KEY, {
+        preferDirectDownloadUrl: panelState.preferDirectDownloadUrl,
+        sharePointFallback: panelState.sharePointFallback
+      });
+    }
+  } catch (e) {}
+}
+
+loadPanelState();
 
 function parseTokenValue(raw) {
   var s = String(raw || '').trim();
@@ -138,6 +166,13 @@ function sanitizeFileName(name) {
   }
   cleaned = cleaned.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
   cleaned = cleaned.replace(/\.\./g, '_');
+  if (cleaned.length <= 120) return cleaned;
+  var dot = cleaned.lastIndexOf('.');
+  if (dot > 0 && dot < cleaned.length - 1 && (cleaned.length - dot) <= 16) {
+    var ext = cleaned.slice(dot);
+    var baseLen = 120 - ext.length;
+    if (baseLen > 0) return cleaned.slice(0, baseLen) + ext;
+  }
   return cleaned.slice(0, 120);
 }
 
@@ -226,7 +261,7 @@ function resolveOneDriveShare(args) {
       for (var i = 0; i < data.children.length; i++) {
         var ch = data.children[i];
         if (!ch || !ch.id) continue;
-        var dl = ch['@content.downloadUrl'] || ch['@microsoft.graph.downloadUrl'] || '';
+        var dl = panelState.preferDirectDownloadUrl ? (ch['@content.downloadUrl'] || ch['@microsoft.graph.downloadUrl'] || '') : '';
         items.push({
           id: String(ch.id),
           name: sanitizeFileName(ch.name) || String(ch.id),
@@ -239,7 +274,7 @@ function resolveOneDriveShare(args) {
       }
       return { title: title, shareId: shareToken, isDir: true, items: items };
     }
-    var singleDl = data['@content.downloadUrl'] || data['@microsoft.graph.downloadUrl'] || '';
+    var singleDl = panelState.preferDirectDownloadUrl ? (data['@content.downloadUrl'] || data['@microsoft.graph.downloadUrl'] || '') : '';
     if (singleDl) {
       return {
         title: title,
@@ -257,10 +292,27 @@ function resolveOneDriveShare(args) {
         }]
       };
     }
+    if (!panelState.preferDirectDownloadUrl && data.id && !data.folder) {
+      return {
+        title: title,
+        shareId: shareToken,
+        isDir: false,
+        items: [{
+          id: String(data.id),
+          name: title,
+          size: Number(data.size) || 0,
+          isDir: false,
+          url: '',
+          platform: 'onedrive',
+          shareId: shareToken,
+          headers: { 'User-Agent': UA_DESKTOP }
+        }]
+      };
+    }
   }
 
   // SharePoint / personal direct download fallback
-  if (/sharepoint\.com/i.test(shareUrl)) {
+  if (panelState.sharePointFallback && /sharepoint\.com/i.test(shareUrl)) {
     var fbUrl = shareUrl + (shareUrl.indexOf('?') >= 0 ? '&' : '?') + 'download=1';
     return {
       title: 'onedrive_file',
@@ -556,12 +608,16 @@ if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {
     },
     onAction: function (ev) {
       ev = ev || {};
-      if (ev.actionId === 'toggle_dl') {
-        panelState.preferDirectDownloadUrl = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.preferDirectDownloadUrl;
+      var id = String(ev.actionId || ev.fieldId || ev.eventId || '');
+      var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
+      if (id === 'toggle_dl') {
+        panelState.preferDirectDownloadUrl = val !== undefined ? Boolean(val) : !panelState.preferDirectDownloadUrl;
+        savePanelState();
         return { preferDirectDownloadUrl: panelState.preferDirectDownloadUrl };
       }
-      if (ev.actionId === 'toggle_sp') {
-        panelState.sharePointFallback = ev.checked !== undefined ? Boolean(ev.checked) : !panelState.sharePointFallback;
+      if (id === 'toggle_sp') {
+        panelState.sharePointFallback = val !== undefined ? Boolean(val) : !panelState.sharePointFallback;
+        savePanelState();
         return { sharePointFallback: panelState.sharePointFallback };
       }
       return null;

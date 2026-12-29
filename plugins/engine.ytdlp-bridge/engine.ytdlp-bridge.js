@@ -5,12 +5,12 @@
  * 参数仅通过结构化数组传递，不做 shell 字符串拼接。
  */
 
-plugin.requires({ permissions: ['log'], abiMajor: 2 });
+plugin.requires({ permissions: ['log', 'ui', 'storage'], abiMajor: 2 });
 
 plugin.defineMeta({
   id: "engine.ytdlp-bridge",
   name: "yt-dlp 引擎桥接",
-  version: "2.0.0",
+  version: "2.1.0",
   author: "YunGet"
 });
 
@@ -41,8 +41,12 @@ var state = {
   lastSummary: "bv*+ba/best · mp4"
 };
 
+var STORAGE_KEY = "engine.ytdlp-bridge.config";
+
 function hasCapability(name) {
   try {
+    if (!host) return false;
+    if (typeof host.hasCapability === "function") return Boolean(host.hasCapability(name));
     var caps = host.capabilities();
     if (!caps) return false;
     var list = Object.prototype.toString.call(caps.granted) === "[object Array]"
@@ -55,6 +59,44 @@ function hasCapability(name) {
   } catch (e) {
     return false;
   }
+}
+
+function loadConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.get === "function") {
+      var saved = host.storage.get(STORAGE_KEY);
+      if (saved && typeof saved === "object") {
+        if (saved.enabled !== undefined) state.enabled = Boolean(saved.enabled);
+        if (typeof saved.formatExpr === "string" && saved.formatExpr.trim()) state.formatExpr = saved.formatExpr.trim();
+        if (typeof saved.container === "string" && ALLOWED_CONTAINERS[saved.container]) state.container = saved.container;
+        if (saved.writeSubs !== undefined) state.writeSubs = Boolean(saved.writeSubs);
+        if (saved.writeAutoSubs !== undefined) state.writeAutoSubs = Boolean(saved.writeAutoSubs);
+        if (saved.embedSubs !== undefined) state.embedSubs = Boolean(saved.embedSubs);
+        if (typeof saved.subLangs === "string") state.subLangs = saved.subLangs;
+        if (saved.embedMetadata !== undefined) state.embedMetadata = Boolean(saved.embedMetadata);
+        if (saved.concurrentFragments !== undefined) state.concurrentFragments = clampInt(saved.concurrentFragments, 1, 16, state.concurrentFragments);
+        updateSummary();
+      }
+    }
+  } catch (e) {}
+}
+
+function saveConfigState() {
+  try {
+    if (host && host.storage && (!host.hasCapability || host.hasCapability("storage")) && hasCapability("storage") && typeof host.storage.set === "function") {
+      host.storage.set(STORAGE_KEY, {
+        enabled: state.enabled,
+        formatExpr: state.formatExpr,
+        container: state.container,
+        writeSubs: state.writeSubs,
+        writeAutoSubs: state.writeAutoSubs,
+        embedSubs: state.embedSubs,
+        subLangs: state.subLangs,
+        embedMetadata: state.embedMetadata,
+        concurrentFragments: state.concurrentFragments
+      });
+    }
+  } catch (e) {}
 }
 
 function clampInt(val, min, max, fallback) {
@@ -203,14 +245,15 @@ function renderPanel() {
 function handlePanelAction(ev) {
   if (!ev || typeof ev !== "object") return { ok: false };
   var id = String(ev.actionId || ev.fieldId || ev.eventId || "");
-  var val = ev.value !== undefined ? ev.value : ev.payload;
+  var val = ev.checked !== undefined ? ev.checked : (ev.value !== undefined ? ev.value : ev.payload);
 
-  if (id === "enabled") { state.enabled = toBool(val, state.enabled); return { ok: true }; }
+  if (id === "enabled") { state.enabled = toBool(val, state.enabled); saveConfigState(); return { ok: true }; }
   if (id === "formatExpr") {
     var f = sanitizeFormatExpr(val);
     if (!f) return { ok: false, error: "格式表达式不合法" };
     state.formatExpr = f;
     updateSummary();
+    saveConfigState();
     return { ok: true, formatExpr: f };
   }
   if (id === "container") {
@@ -218,17 +261,19 @@ function handlePanelAction(ev) {
     if (!c) return { ok: false, error: "仅支持 mp4/mkv/webm/m4a" };
     state.container = c;
     updateSummary();
+    saveConfigState();
     return { ok: true, container: c };
   }
   if (id === "concurrentFragments") {
     state.concurrentFragments = clampInt(val, 1, 16, state.concurrentFragments);
+    saveConfigState();
     return { ok: true };
   }
-  if (id === "writeSubs") { state.writeSubs = toBool(val, state.writeSubs); updateSummary(); return { ok: true }; }
-  if (id === "writeAutoSubs") { state.writeAutoSubs = toBool(val, state.writeAutoSubs); return { ok: true }; }
-  if (id === "embedSubs") { state.embedSubs = toBool(val, state.embedSubs); return { ok: true }; }
-  if (id === "subLangs") { state.subLangs = sanitizeSubLangs(val); updateSummary(); return { ok: true, subLangs: state.subLangs }; }
-  if (id === "embedMetadata") { state.embedMetadata = toBool(val, state.embedMetadata); return { ok: true }; }
+  if (id === "writeSubs") { state.writeSubs = toBool(val, state.writeSubs); updateSummary(); saveConfigState(); return { ok: true }; }
+  if (id === "writeAutoSubs") { state.writeAutoSubs = toBool(val, state.writeAutoSubs); saveConfigState(); return { ok: true }; }
+  if (id === "embedSubs") { state.embedSubs = toBool(val, state.embedSubs); saveConfigState(); return { ok: true }; }
+  if (id === "subLangs") { state.subLangs = sanitizeSubLangs(val); updateSummary(); saveConfigState(); return { ok: true, subLangs: state.subLangs }; }
+  if (id === "embedMetadata") { state.embedMetadata = toBool(val, state.embedMetadata); saveConfigState(); return { ok: true }; }
   if (id === "preview_args") {
     return { ok: true, args: buildYtDlpArgs() };
   }
@@ -243,10 +288,13 @@ function handlePanelAction(ev) {
     state.embedMetadata = DEFAULT_CONFIG.embedMetadata;
     state.concurrentFragments = DEFAULT_CONFIG.concurrentFragments;
     updateSummary();
+    saveConfigState();
     return { ok: true, reset: true };
   }
   return { ok: false };
 }
+
+loadConfigState();
 
 if (hasCapability("ui")) {
   plugin.registerUiPanel({

@@ -3,7 +3,7 @@
   "id": "strategy.smart-cloud-tuning",
   "name": "智能云调优策略",
   "description": "StrategyLayer 调优插件：在 HTTP 429/503 时自动降并发与退避重试，尾片停滞自动回收，支持按域名强制 HTTP/1.1。",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/strategy.smart-cloud-tuning",
   "license": "MIT",
@@ -12,6 +12,12 @@
     "dev.turbodl.cap.strategy.smart-cloud-tuning"
   ],
   "protocols": [],
+  "permissions": [
+    "strategy",
+    "log",
+    "ui",
+    "storage"
+  ],
   "turbodl": {
     "apiMajor": 2,
     "requiredApiVersion": "2.0.0"
