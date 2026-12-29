@@ -1,0 +1,172 @@
+name: Release Official Plugins & Modpacks
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without leading v (e.g. 26.12.30)'
+        required: true
+      resign_in_ci:
+        description: 'Re-sign plugins.json and rebuild signed .ygpack in CI (requires OFFICIAL_2026_PRIVATE_KEY secret)'
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: plugins-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify, Sign & Publish Plugins Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install cryptography backend
+        run: pip install --quiet cryptography
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            VER="${{ github.event.inputs.version }}"
+            RESIGN="${{ github.event.inputs.resign_in_ci }}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+            RESIGN="true"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "resign=$RESIGN" >> "$GITHUB_OUTPUT"
+
+      - name: Re-sign index & build signed official modpacks (when OFFICIAL_2026_PRIVATE_KEY is configured)
+        shell: bash
+        env:
+          OFFICIAL_2026_PRIVATE_KEY: ${{ secrets.OFFICIAL_2026_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.meta.outputs.resign }}" != "true" || -z "${OFFICIAL_2026_PRIVATE_KEY:-}" ]]; then
+            echo "OFFICIAL_2026_PRIVATE_KEY not provided (or resign=false); verifying committed plugins.json and packs/*.ygpack."
+            exit 0
+          fi
+          KEY_PATH="$RUNNER_TEMP/official-2026.key"
+          printf '%s\n' "$OFFICIAL_2026_PRIVATE_KEY" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          VER="${{ steps.meta.outputs.version }}"
+
+          python tools/sign_plugin.py index \
+            --key "$KEY_PATH" \
+            --key-id official-2026 \
+            --out plugins.json \
+            --allow-rebuild
+
+          python tools/build_modpack.py \
+            --preset all-cloud-drives \
+            --id all-cloud-drives \
+            --name "云取官方全量网盘整合包" \
+            --version "$VER" \
+            --trust-tier official \
+            --key "$KEY_PATH" \
+            --key-id official-2026 \
+            --out packs/all-cloud-drives.ygpack
+
+          python tools/build_modpack.py \
+            --preset starter \
+            --id starter-power-pack \
+            --name "云取精选起步整合包" \
+            --version "$VER" \
+            --trust-tier official \
+            --key "$KEY_PATH" \
+            --key-id official-2026 \
+            --out packs/starter-power-pack.ygpack
+
+      - name: Shred temporary signing key
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/official-2026.key"
+
+      - name: Strict Ed25519 + SHA-256 + JS syntax verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/sign_plugin.py selftest
+          python tools/sign_plugin.py verify --index plugins.json
+          for f in plugins/*/*.js; do
+            node --check "$f"
+          done
+          python - <<'EOF'
+          import base64, hashlib, json, pathlib, sys, zipfile
+          sys.path.insert(0, 'tools')
+          import sign_plugin
+          backend, bname = sign_plugin._load_backend('auto')
+          pub_bytes = sign_plugin.decode_public_key(pathlib.Path('keys/official-2026.pub').read_text(encoding='utf-8'))
+          for name in ('all-cloud-drives.ygpack', 'starter-power-pack.ygpack'):
+              p = pathlib.Path('packs') / name
+              assert p.is_file(), f'missing {p}'
+              with zipfile.ZipFile(p) as zf:
+                  mf = json.loads(zf.read('manifest.json'))
+                  lk_bytes = zf.read('lock.json')
+                  lk = json.loads(lk_bytes)
+                  sig = mf.get('signature', '').strip()
+                  assert sig, f'{name} missing signature'
+                  assert backend.verify(pub_bytes, lk_bytes, base64.b64decode(sig)), f'{name} Ed25519 signature INVALID'
+                  entries = lk.get('entries', [])
+                  assert len(entries) > 0, f'{name} empty lock'
+                  for ent in entries:
+                      raw = zf.read(ent['entryFile'])
+                      got = hashlib.sha256(raw).hexdigest()
+                      eid = ent['id']
+                      assert got == ent['sha256'].lower(), f'{name} entry {eid} sha256 mismatch'
+                  ver = mf.get('version')
+                  print(f'OK {name}: {len(entries)} plugins, Ed25519({bname})+SHA256 verified, version={ver}')
+          EOF
+
+      - name: Stage release artifacts & SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-stage
+          cp packs/all-cloud-drives.ygpack packs/starter-power-pack.ygpack plugins.json keys/official-2026.pub release-stage/
+          (
+            cd release-stage
+            sha256sum $(ls -1 | sort) > SHA256SUMS.txt
+            cat SHA256SUMS.txt
+          )
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          COUNT="$(python -c "import json; d=json.load(open('plugins.json',encoding='utf-8')); print(len(d['plugins']))")"
+          NOTES="Official YunGet plugin catalog (${COUNT} plugins, Ed25519 key \`official-2026\`) and signed official \`.ygpack\` modpacks (\`all-cloud-drives.ygpack\` & \`starter-power-pack.ygpack\`), verified via GitHub Actions."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-stage/* --clobber
+            gh release edit "$TAG" --title "YunGet Official Plugins $TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" release-stage/* \
+              --title "YunGet Official Plugins $TAG" \
+              --notes "$NOTES"
+          fi
+          echo "Published Release: https://github.com/${{ github.repository }}/releases/tag/$TAG"
