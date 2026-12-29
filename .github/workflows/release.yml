@@ -69,8 +69,13 @@ jobs:
             exit 0
           fi
           KEY_PATH="$RUNNER_TEMP/official-2026.key"
-          printf '%s\n' "$OFFICIAL_2026_PRIVATE_KEY" > "$KEY_PATH"
-          chmod 600 "$KEY_PATH"
+          python3 - <<'EOF'
+          import os, pathlib
+          raw = os.environ.get("OFFICIAL_2026_PRIVATE_KEY", "").lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").strip() + "\n"
+          p = pathlib.Path(os.environ["RUNNER_TEMP"]) / "official-2026.key"
+          p.write_text(raw, encoding="utf-8")
+          os.chmod(p, 0o600)
+          EOF
           VER="${{ steps.meta.outputs.version }}"
 
           python tools/sign_plugin.py index \
