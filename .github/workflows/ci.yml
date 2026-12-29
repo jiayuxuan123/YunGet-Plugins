@@ -1,0 +1,55 @@
+name: Plugins Integrity & Signature CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ed25519 self-test
+        run: python tools/sign_plugin.py selftest
+      - name: Verify plugins.json hashes & Ed25519 signatures
+        run: python tools/sign_plugin.py verify --index plugins.json
+      - name: JavaScript syntax check on all plugins
+        run: |
+          for f in plugins/*/*.js; do
+            node --check "$f"
+          done
+      - name: Verify signed official modpacks (Ed25519 signature + lock SHA-256)
+        run: |
+          python - <<'EOF'
+          import base64, hashlib, json, pathlib, sys, zipfile
+          sys.path.insert(0, 'tools')
+          import sign_plugin
+          backend, bname = sign_plugin._load_backend('auto')
+          pub_bytes = sign_plugin.decode_public_key(pathlib.Path('keys/official-2026.pub').read_text(encoding='utf-8'))
+          for name in ('all-cloud-drives.ygpack', 'starter-power-pack.ygpack'):
+              p = pathlib.Path('packs') / name
+              assert p.is_file(), f'missing {p}'
+              with zipfile.ZipFile(p) as zf:
+                  mf = json.loads(zf.read('manifest.json'))
+                  lk_bytes = zf.read('lock.json')
+                  lk = json.loads(lk_bytes)
+                  sig = mf.get('signature', '').strip()
+                  assert sig, f'{name} missing signature'
+                  assert backend.verify(pub_bytes, lk_bytes, base64.b64decode(sig)), f'{name} Ed25519 signature INVALID'
+                  entries = lk.get('entries', [])
+                  assert len(entries) > 0, f'{name} empty lock'
+                  for ent in entries:
+                      raw = zf.read(ent['entryFile'])
+                      got = hashlib.sha256(raw).hexdigest()
+                      eid = ent['id']
+                      assert got == ent['sha256'].lower(), f'{name} entry {eid} sha256 mismatch'
+                  ver = mf.get('version')
+                  print(f'OK {name}: {len(entries)} plugins, Ed25519({bname})+SHA256 verified, version={ver}')
+          EOF
