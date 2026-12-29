@@ -1079,10 +1079,11 @@ function resolveLanzouShare(args) {
 function getDownloadUrl(args) {
   if (!args) throw new Error('缺少下载参数');
   var direct = args.url ? String(args.url) : '';
-  if (direct && /^https?:\/\//i.test(direct) && !isLanzouSharePageUrl(direct) && !args.shareId) {
+  var forceRefresh = Boolean(args.refresh);
+  if (!forceRefresh && direct && /^https?:\/\//i.test(direct) && !isLanzouSharePageUrl(direct) && !args.shareId) {
     return { url: direct, headers: args.headers || { 'User-Agent': UA_DESKTOP } };
   }
-  var pageUrl = String(args.path || args.url || '').trim();
+  var pageUrl = String(args.shareUrl || args.path || (isLanzouSharePageUrl(direct) ? direct : '') || '').trim();
   if (!/^https?:\/\//i.test(pageUrl)) {
     var cleanId = String(args.id || args.fileId || '').replace(/^f:/, '');
     if (!cleanId) throw new Error('蓝奏文件缺少 id');
@@ -1151,13 +1152,27 @@ function hasCapability(name) {
   return false;
 }
 
-function getLanzouCookie(args) {
+function getLanzouCookie(args, strict) {
   if (args) {
     if (args.cookie) return String(args.cookie).trim();
     if (args.secret) return String(args.secret).trim();
     if (args.token) return String(args.token).trim();
   }
-  if (!hasCapability('account') || !host.account || typeof host.account.getActive !== 'function') return '';
+  if (!hasCapability('account') || !host.account) return '';
+  var boundId = args && args.accountId ? String(args.accountId).trim() : '';
+  if (boundId) {
+    try {
+      var bound = String(host.account.getSecret(boundId, 'cookie') || host.account.getSecret(boundId, 'token') || '').trim();
+      if (!bound && strict) {
+        throw new Error('AUTH_REQUIRED: 绑定蓝奏账号已退出或无有效凭据 (' + boundId + ')');
+      }
+      return bound;
+    } catch (e) {
+      if (strict) throw e;
+      return '';
+    }
+  }
+  if (typeof host.account.getActive !== 'function') return '';
   try {
     var active = host.account.getActive();
     if (!active || !active.id) return '';
@@ -1440,6 +1455,84 @@ function deleteItems(args) {
   }
 }
 
+function isLanzouPermanentMessage(msg) {
+  var low = String(msg || '').toLowerCase();
+  return low.indexOf('已取消') !== -1 ||
+    low.indexOf('不存在') !== -1 ||
+    low.indexOf('已删除') !== -1 ||
+    low.indexOf('密码错误') !== -1 ||
+    low.indexOf('提取码') !== -1 ||
+    low.indexOf('deleted') !== -1 ||
+    low.indexOf('banned') !== -1;
+}
+
+function onRefreshDownloadLink(args) {
+  args = args || {};
+  var ref = args.refreshReference && typeof args.refreshReference === 'object' ? args.refreshReference : {};
+  var prevUrl = String(args.url || '').trim();
+  var shareId = String(args.shareId || ref.shareId || '').replace(/^\/+/, '').trim();
+  var shareUrl = String(args.shareUrl || ref.shareUrl || '').trim();
+  if (!shareUrl && isLanzouSharePageUrl(prevUrl)) shareUrl = prevUrl;
+  var fileId = String(args.fileId || args.id || ref.fileId || ref.id || '').replace(/^f:/, '').trim();
+  var pwd = String(args.passCode || args.pwd || args.password || ref.passCode || ref.password || '').trim();
+  var accountId = String(args.accountId || ref.accountId || '').trim();
+
+  // 严禁在缺少 shareId/shareUrl 与 fileId 时回吐旧直链
+  if (!shareId && !shareUrl && !fileId) {
+    throw new Error('MISSING_REFRESH_CONTEXT: 蓝奏续链缺少 shareId/shareUrl/fileId，拒绝回吐旧直链');
+  }
+
+  var refreshed;
+  try {
+    if (shareUrl || shareId) {
+      var targetPage = shareUrl || ('https://www.lanzoux.com/' + shareId);
+      refreshed = getDownloadUrl({
+        shareUrl: targetPage,
+        shareId: shareId,
+        password: pwd,
+        pwd: pwd,
+        refresh: true
+      });
+    } else {
+      var cookie = getLanzouCookie({
+        accountId: accountId,
+        cookie: args.cookie,
+        token: args.token,
+        secret: args.secret
+      }, Boolean(accountId));
+      if (!cookie || !hasPlausibleLanzouCookie(cookie)) {
+        throw new Error('AUTH_REQUIRED: 蓝奏个人盘续链缺少有效登录态');
+      }
+      refreshed = getDownloadUrl({
+        id: fileId,
+        fileId: fileId,
+        cookie: cookie,
+        accountId: accountId,
+        refresh: true
+      });
+    }
+  } catch (e) {
+    var msg = e && e.message ? e.message : String(e);
+    if (msg.indexOf('AUTH_REQUIRED:') === 0 || msg.indexOf('MISSING_REFRESH_CONTEXT:') === 0) throw e;
+    if (isLanzouPermanentMessage(msg)) {
+      throw new Error('PERMANENT_REJECT: ' + msg);
+    }
+    throw e;
+  }
+
+  if (!refreshed || !refreshed.url) {
+    throw new Error('蓝奏续链未返回有效直链');
+  }
+  return {
+    url: String(refreshed.url),
+    downloadUrl: String(refreshed.url),
+    fileName: refreshed.fileName || '',
+    size: Number(refreshed.size || 0),
+    headers: refreshed.headers || { 'User-Agent': UA_DESKTOP },
+    refreshed: String(refreshed.url) !== prevUrl
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'lanzou',
   name: '蓝奏云',
@@ -1453,7 +1546,7 @@ plugin.registerCloudProvider({
     'https://*.lanzn.com/*',
     'https://*.woozooo.com/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'noSaveDirect', 'folderList'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'noSaveDirect', 'folderList', 'refresh_link'],
   loginSpec: {
     methods: ['cookie', 'webLogin'],
     loginUrl: 'https://pc.woozooo.com/mydisk.php',
@@ -1463,6 +1556,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveLanzouShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

@@ -182,11 +182,24 @@ function extractPugsCookie(setCookies) {
   return '';
 }
 
-function resolveCookie(args) {
+function resolveBoundCookie(args, strict) {
   if (args && args.cookie) return String(args.cookie).trim();
   if (args && args.token) return String(args.token).trim();
   if (args && args.secret) return String(args.secret).trim();
   if (!hasPermission('account')) return '';
+  var boundId = args && args.accountId ? String(args.accountId).trim() : '';
+  if (boundId) {
+    try {
+      var boundSecret = String(host.account.getSecret(boundId, 'cookie') || '').trim();
+      if (!boundSecret && strict) {
+        throw new Error('AUTH_REQUIRED: 绑定账号已退出或无有效凭据 (' + boundId + ')');
+      }
+      return boundSecret;
+    } catch (e) {
+      if (strict) throw e;
+      return '';
+    }
+  }
   try {
     var active = host.account.getActive();
     if (!active || !active.id) return '';
@@ -194,6 +207,10 @@ function resolveCookie(args) {
   } catch (e) {
     return '';
   }
+}
+
+function resolveCookie(args) {
+  return resolveBoundCookie(args, false);
 }
 
 function isAllowedHttps(url) {
@@ -732,11 +749,159 @@ function deleteItems(args) {
   return { ok: true };
 }
 
+function isQuarkPermanentMessage(msg) {
+  var low = String(msg || '').toLowerCase();
+  return low.indexOf('已删除') !== -1 ||
+    low.indexOf('分享已失效') !== -1 ||
+    low.indexOf('不存在') !== -1 ||
+    low.indexOf('提取码') !== -1 ||
+    low.indexOf('封禁') !== -1 ||
+    low.indexOf('无权限') !== -1 ||
+    low.indexOf('deleted') !== -1 ||
+    low.indexOf('expired') !== -1 ||
+    low.indexOf('banned') !== -1 ||
+    low.indexOf('41008') !== -1 ||
+    low.indexOf('41009') !== -1 ||
+    low.indexOf('41010') !== -1;
+}
+
+function onRefreshDownloadLink(args) {
+  args = args || {};
+  var ref = args.refreshReference && typeof args.refreshReference === 'object' ? args.refreshReference : {};
+  var prevUrl = String(args.url || '').trim();
+  var fid = String(args.fid || args.fileId || ref.fileId || ref.fid || '').trim();
+  var shareId = String(args.shareId || args.pwd_id || ref.shareId || '').trim();
+  var shareUrl = String(args.shareUrl || ref.shareUrl || '').trim();
+  if (!shareId && shareUrl) {
+    var extracted = extractShareInfo(shareUrl, '');
+    if (extracted && extracted.shareId) shareId = extracted.shareId;
+  }
+  var passCode = String(args.passCode || args.pwd || ref.password || ref.passCode || '').trim();
+  var stoken = String(args.stoken || args.shareToken || ref.stoken || ref.shareToken || '').trim();
+  var fidToken = String(args.fidToken || ref.fidToken || '').trim();
+  var accountId = String(args.accountId || ref.accountId || '').trim();
+  var httpStatus = Number(args.httpStatus || 0);
+  var expectedSize = Number(args.size || ref.expectedSize || 0);
+
+  if (!fid && !shareId) {
+    throw new Error('MISSING_REFRESH_CONTEXT: 夸克续链缺少 fid 与 shareId');
+  }
+
+  var cookie = resolveBoundCookie({
+    accountId: accountId,
+    cookie: args.cookie,
+    token: args.token,
+    secret: args.secret
+  }, Boolean(accountId));
+  if (!shareId && !cookie) {
+    throw new Error('AUTH_REQUIRED: 夸克个人盘续链缺少可用账号登录态');
+  }
+
+  if (shareId) {
+    var needRefreshShare = !stoken || !fidToken || httpStatus === 401 || httpStatus === 403 || httpStatus === 410 || httpStatus === 412;
+    if (needRefreshShare) {
+      var targetShareUrl = shareUrl || ('https://pan.quark.cn/s/' + shareId);
+      var shareRes;
+      try {
+        shareRes = resolveShare({ url: targetShareUrl, password: passCode, cookie: cookie });
+      } catch (se) {
+        var smsg = se && se.message ? se.message : String(se);
+        if (isQuarkPermanentMessage(smsg)) {
+          throw new Error('PERMANENT_REJECT: ' + smsg);
+        }
+        throw se;
+      }
+      if (!shareRes || !shareRes.shareToken) {
+        throw new Error('MISSING_REFRESH_CONTEXT: 夸克分享会话刷新未返回 stoken');
+      }
+      stoken = String(shareRes.shareToken || '');
+      var items = shareRes.items || [];
+      var matched = null;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i] && String(items[i].id || '') === fid) {
+          matched = items[i];
+          break;
+        }
+      }
+      if (!matched && !fid && items.length === 1 && !items[0].isDir) {
+        matched = items[0];
+        fid = String(matched.id || '');
+      }
+      if (!matched) {
+        throw new Error('PERMANENT_REJECT: 分享中已找不到目标文件，可能已被删除');
+      }
+      fidToken = String(matched.fidToken || fidToken || '');
+    }
+    var shareLink;
+    try {
+      shareLink = getDownloadUrl({
+        item: {
+          id: fid,
+          fid: fid,
+          shareId: shareId,
+          shareToken: stoken,
+          fidToken: fidToken,
+          size: expectedSize
+        },
+        cookie: cookie,
+        accountId: accountId,
+        noSaveDirect: args.noSaveDirect
+      });
+    } catch (de) {
+      var dmsg = de && de.message ? de.message : String(de);
+      if (isQuarkPermanentMessage(dmsg)) {
+        throw new Error('PERMANENT_REJECT: ' + dmsg);
+      }
+      throw de;
+    }
+    if (!shareLink || !shareLink.url) {
+      throw new Error('夸克分享续链未返回有效直链');
+    }
+    return {
+      url: String(shareLink.url),
+      downloadUrl: String(shareLink.url),
+      headers: shareLink.headers || {},
+      size: Number(shareLink.size || expectedSize || 0),
+      stoken: stoken,
+      fidToken: fidToken,
+      refreshed: String(shareLink.url) !== prevUrl
+    };
+  }
+
+  var driveLink;
+  try {
+    driveLink = getDownloadUrl({
+      item: { id: fid, fid: fid, size: expectedSize },
+      cookie: cookie,
+      accountId: accountId
+    });
+  } catch (ge) {
+    var gmsg = ge && ge.message ? ge.message : String(ge);
+    if (gmsg.indexOf('31001') !== -1 || gmsg.indexOf('登录态已失效') !== -1) {
+      throw new Error('AUTH_REQUIRED: ' + gmsg);
+    }
+    if (isQuarkPermanentMessage(gmsg)) {
+      throw new Error('PERMANENT_REJECT: ' + gmsg);
+    }
+    throw ge;
+  }
+  if (!driveLink || !driveLink.url) {
+    throw new Error('夸克个人盘续链未返回有效直链');
+  }
+  return {
+    url: String(driveLink.url),
+    downloadUrl: String(driveLink.url),
+    headers: driveLink.headers || {},
+    size: Number(driveLink.size || expectedSize || 0),
+    refreshed: String(driveLink.url) !== prevUrl
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'quark',
   name: '夸克网盘',
   matchPatterns: ['https://pan.quark.cn/s/*', 'http://pan.quark.cn/s/*'],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'noSaveDirect', 'guestSmallFile', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'noSaveDirect', 'guestSmallFile', 'verifyAccount', 'refresh_link'],
   loginSpec: {
     methods: ['webLogin', 'cookie'],
     webLoginUrl: 'https://pan.quark.cn/',
@@ -745,6 +910,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,
