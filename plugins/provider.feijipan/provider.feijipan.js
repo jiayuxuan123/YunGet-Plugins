@@ -704,6 +704,70 @@ function listDir(args) {
   throw new Error('小飞机网盘当前仅支持分享链接及子目录浏览，请通过分享链接解析');
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var shareToken = String(ctx.shareToken || ctx.fidToken || ref.shareToken || ref.fidToken || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+
+  if (!fid && !shareUrl && !shareId) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  if (!shareId && shareUrl) {
+    var parsed = extractShareInfo(shareUrl, pwd);
+    if (parsed) {
+      shareId = parsed.shareId;
+      if (!pwd) pwd = parsed.password;
+    }
+  }
+  if (!fid && (shareUrl || shareId)) {
+    var targetUrl = shareUrl || ('https://www.feijipan.com/s/' + shareId);
+    var shareRes = resolveShare({ url: targetUrl, password: pwd });
+    var items = (shareRes && shareRes.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && !items[i].isDir && (!name || items[i].name === name || items.length === 1)) {
+        fid = String(items[i].id || '');
+        if (!shareToken) shareToken = String(items[i].shareToken || shareRes.shareToken || '');
+        if (!name) name = String(items[i].name || '');
+        break;
+      }
+    }
+    if (!fid) {
+      throw new Error('分享中未找到目标文件，无法自动续链');
+    }
+  }
+  if (!shareId) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh = getDownloadLink({
+    item: {
+      id: fid,
+      fileId: fid,
+      shareId: shareId,
+      shareToken: shareToken,
+      name: name
+    },
+    password: pwd
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': DESKTOP_UA, 'Referer': SITE_REFERER },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'feijipan',
   name: '小飞机网盘',
@@ -716,7 +780,7 @@ plugin.registerCloudProvider({
     'https://www.feijix.com/#/s/*',
     'https://feijix.com/#/s/*'
   ],
-  capabilities: ['share', 'account', 'verifyAccount', 'quota', 'aesEcb'],
+  capabilities: ['share', 'account', 'verifyAccount', 'quota', 'aesEcb', 'refresh_link'],
   loginSpec: {
     methods: ['token', 'webLogin'],
     webLoginUrl: 'https://www.feijipan.com/',
@@ -726,6 +790,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadLink: getDownloadLink,
   getDownloadUrl: getDownloadLink,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir

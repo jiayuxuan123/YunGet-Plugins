@@ -932,11 +932,81 @@ function deleteItems(args) {
   return { ok: true };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var path = String(ctx.path || ref.path || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var fidToken = String(ctx.fidToken || ref.fidToken || '').trim();
+  var userId = String(ctx.userId || ref.userId || '').trim();
+  var shareToken = String(ctx.shareToken || ref.shareToken || '').trim();
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!fid && !path && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var cookie = resolveCookie({ accountId: accountId, cookie: ctx.cookie, secret: ctx.secret, token: ctx.token });
+  if (!cookie) {
+    throw new Error('百度网盘续链需要登录 Cookie，请先登录账号');
+  }
+
+  var targetItem = {
+    id: fid,
+    path: path,
+    name: name,
+    shareId: shareId,
+    fidToken: fidToken,
+    userId: userId,
+    shareToken: shareToken
+  };
+  if ((shareUrl || shareId) && (!userId || !shareToken || !fidToken)) {
+    var sUrl = shareUrl || ('https://pan.baidu.com/s/' + shareId);
+    var shareRes = resolveShare({ url: sUrl, password: pwd, cookie: cookie });
+    var items = (shareRes && shareRes.items) || [];
+    var matched = null;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || it.isDir) continue;
+      if ((fid && (String(it.id) === fid || String(it.fidToken) === fid)) || (name && it.name === name) || items.length === 1) {
+        matched = it;
+        break;
+      }
+    }
+    if (!matched) {
+      throw new Error('分享中未找到目标文件，无法自动续链');
+    }
+    targetItem = matched;
+  }
+
+  var fresh = getDownloadUrl({
+    item: targetItem,
+    cookie: cookie,
+    accountId: accountId
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: name || targetItem.name || '',
+    size: Number(ctx.size || ref.size || 0),
+    headers: fresh.headers || {},
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'baidu',
   name: '百度网盘',
   matchPatterns: ['https://pan.baidu.com/s/*', 'https://pan.baidu.com/share/*', 'http://pan.baidu.com/s/*'],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'tempTransfer', 'dynamicLocate', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'tempTransfer', 'dynamicLocate', 'verifyAccount', 'refresh_link'],
   loginSpec: {
     methods: ['webLogin', 'cookie'],
     webLoginUrl: 'https://pan.baidu.com/',
@@ -945,6 +1015,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

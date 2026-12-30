@@ -789,6 +789,69 @@ function deleteItems(args) {
   return { ok: true };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var fidToken = String(ctx.fidToken || ctx.pickCode || ref.fidToken || ref.pickCode || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ctx.shareToken || ref.password || ref.pwd || ref.shareToken || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!fid && !fidToken && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var cookie = resolveCookie({ accountId: accountId, cookie: ctx.cookie, secret: ctx.secret, token: ctx.token });
+  if (!cookie) {
+    throw new Error('115 网盘续链需要登录 Cookie，请先登录账号');
+  }
+  var targetItem = {
+    id: fid,
+    fileId: fid,
+    fidToken: fidToken,
+    shareId: shareId,
+    shareToken: pwd,
+    name: name,
+    size: Number(ctx.size || ref.size || 0)
+  };
+  if ((shareUrl || shareId) && !fid) {
+    var targetShare = shareUrl || ('https://115cdn.com/s/' + shareId);
+    var shareRes = resolveShare({ url: targetShare, password: pwd, cookie: cookie });
+    var items = (shareRes && shareRes.items) || [];
+    var matched = null;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && !items[i].isDir && ((name && items[i].name === name) || items.length === 1)) {
+        matched = items[i];
+        break;
+      }
+    }
+    if (!matched) {
+      throw new Error('分享中未找到目标文件，无法自动续链');
+    }
+    targetItem = matched;
+  }
+  var fresh = getDownloadUrl({
+    item: targetItem,
+    cookie: cookie,
+    accountId: accountId
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: name || targetItem.name || '',
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || {},
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'pan115',
   name: '115网盘',
@@ -798,7 +861,7 @@ plugin.registerCloudProvider({
     'https://115rc.com/s/*',
     'https://115.com/sw*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'commandShare', 'rsaDownload', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'commandShare', 'rsaDownload', 'verifyAccount', 'refresh_link'],
   loginSpec: {
     methods: ['webLogin', 'cookie'],
     webLoginUrl: 'https://115.com/',
@@ -807,6 +870,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

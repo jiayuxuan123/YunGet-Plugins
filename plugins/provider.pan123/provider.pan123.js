@@ -519,6 +519,68 @@ function deleteItems(args) {
   throw new Error('123云盘 批量删除暂未在 Go/插件实现中提供');
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var fidToken = String(ctx.fidToken || ref.fidToken || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var size = Number(ctx.size || ref.size || 0);
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!fid && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var targetItem = {
+    id: fid,
+    fileId: fid,
+    fidToken: fidToken,
+    shareId: shareId,
+    name: name,
+    size: size
+  };
+  if ((shareUrl || shareId) && (!fid || !fidToken)) {
+    var targetShare = shareUrl || ('https://www.123pan.com/s/' + shareId);
+    var shareRes = resolveShare({ url: targetShare, password: pwd });
+    var items = (shareRes && shareRes.items) || [];
+    var matched = null;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && !items[i].isDir && ((fid && String(items[i].id) === fid) || (name && items[i].name === name) || items.length === 1)) {
+        matched = items[i];
+        break;
+      }
+    }
+    if (!matched) {
+      throw new Error('分享中未找到目标文件，无法自动续链');
+    }
+    targetItem = matched;
+  }
+  var fresh = getDownloadUrl({
+    item: targetItem,
+    accountId: accountId,
+    token: ctx.token,
+    secret: ctx.secret,
+    cookie: ctx.cookie
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: name || targetItem.name || '',
+    size: Number(fresh.size || size || 0),
+    headers: fresh.headers || {},
+    fidToken: targetItem.fidToken || fidToken,
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'pan123',
   name: '123云盘',
@@ -530,7 +592,7 @@ plugin.registerCloudProvider({
     'https://*.123865.com/s/*',
     'https://*.123912.com/s/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'personalDrive', 'crc32Sign', 'moveItems', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'personalDrive', 'crc32Sign', 'moveItems', 'verifyAccount', 'refresh_link'],
   loginSpec: {
     methods: ['token', 'webLogin'],
     webLoginUrl: 'https://www.123pan.com/',
@@ -539,6 +601,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

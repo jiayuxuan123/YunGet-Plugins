@@ -66,15 +66,40 @@ function hasCapability(name) {
   return false;
 }
 
-function getActiveCookie() {
-  if (!hasCapability('account') || !host.account || typeof host.account.getActive !== 'function') return '';
+function unwrapCredential(raw) {
+  var text = String(raw === undefined || raw === null ? '' : raw).trim();
+  if (!text) return { cookie: '', browserId: '' };
+  if (text.charAt(0) === '{') {
+    try {
+      var obj = JSON.parse(text);
+      if (obj && typeof obj === 'object') {
+        var c = String(obj.cookie || obj.Cookie || obj.secret || obj.token || '').trim();
+        var b = String(obj.browserId || obj.browser_id || obj.BrowserId || '').trim();
+        if (c) return { cookie: c, browserId: b };
+      }
+    } catch (e) {}
+  }
+  return { cookie: text, browserId: '' };
+}
+
+function getActiveCred() {
+  if (!hasCapability('account') || !host.account || typeof host.account.getActive !== 'function') {
+    return { cookie: '', browserId: '' };
+  }
   try {
     var active = host.account.getActive();
-    if (!active || !active.id) return '';
-    return String(host.account.getSecret(active.id, 'cookie') || host.account.getSecret(active.id, 'token') || '');
+    if (!active || !active.id) return { cookie: '', browserId: '' };
+    var raw = host.account.getSecret(active.id, 'cookie') ||
+      host.account.getSecret(active.id, 'token') ||
+      host.account.getSecret(active.id, 'secret') || '';
+    return unwrapCredential(raw);
   } catch (e) {
-    return '';
+    return { cookie: '', browserId: '' };
   }
+}
+
+function getActiveCookie() {
+  return getActiveCred().cookie;
 }
 
 function extractShareCode(text) {
@@ -117,6 +142,13 @@ function randomHex32() {
   return md5Hex(String(host.time.now()) + ':tianyi');
 }
 
+function withNoCache(url) {
+  var s = String(url || '');
+  if (s.indexOf('noCache=') >= 0) return s;
+  var sep = s.indexOf('?') >= 0 ? '&' : '?';
+  return s + sep + 'noCache=0.' + String(host.time.now());
+}
+
 function httpGetJson(url, headers) {
   var resp = host.http.request({
     url: url,
@@ -127,20 +159,40 @@ function httpGetJson(url, headers) {
     maxBytes: 4194304,
     as: 'text'
   });
-  if (!resp || !resp.body) throw new Error('天翼云盘请求无响应');
+  if (!resp || resp.body === undefined || resp.body === null || String(resp.body) === '') {
+    var stEmpty = resp ? (resp.status || 0) : 0;
+    if (stEmpty === 401 || stEmpty === 403) {
+      throw new Error('天翼云盘登录已过期，请重新登录');
+    }
+    if (stEmpty === 400) {
+      throw new Error('天翼云盘登录态未生效（HTTP 400），请确认已在页面进入个人网盘后再点保存');
+    }
+    throw new Error('天翼云盘请求无响应（HTTP ' + stEmpty + '）');
+  }
+  var status = Number(resp.status) || 0;
+  if (status === 401 || status === 403) {
+    throw new Error('天翼云盘登录已过期，请重新登录');
+  }
   try {
     return JSON.parse(String(resp.body));
   } catch (e) {
-    throw new Error('天翼云盘返回格式异常（HTTP ' + (resp.status || 0) + '）');
+    if (status === 400) {
+      throw new Error('天翼云盘登录态未生效（HTTP 400），请确认已在页面进入个人网盘后再点保存');
+    }
+    throw new Error('天翼云盘返回格式异常（HTTP ' + status + '）');
   }
 }
 
-function tianyiHeaders(cookie) {
+function tianyiHeaders(cookie, browserId) {
+  var bid = String(browserId || '').trim() || randomHex32();
   var h = {
     'Accept': 'application/json;charset=UTF-8',
     'Sign-Type': '1',
-    'User-Agent': UA_DESKTOP,
-    'Referer': 'https://cloud.189.cn/'
+    'Origin': 'https://cloud.189.cn',
+    'Referer': 'https://cloud.189.cn/',
+    'X-Requested-With': 'XMLHttpRequest',
+    'Browser-Id': bid,
+    'User-Agent': UA_DESKTOP
   };
   if (cookie) h['Cookie'] = cookie;
   return h;
@@ -154,14 +206,15 @@ function normalizeTianyiUrl(raw) {
   return dl;
 }
 
-function tianyiH5SignedDownload(cookie, fileId) {
-  var brief = httpGetJson('https://cloud.189.cn/api/portal/v2/getUserBriefInfo.action', tianyiHeaders(cookie));
+function tianyiH5SignedDownload(cookie, fileId, browserId) {
+  var headers = tianyiHeaders(cookie, browserId);
+  var brief = httpGetJson(withNoCache('https://cloud.189.cn/api/portal/v2/getUserBriefInfo.action'), headers);
   var sessionKey = brief && brief.sessionKey ? String(brief.sessionKey) : '';
   if (!sessionKey) throw new Error('天翼大文件降级失败：缺少 sessionKey');
 
   var ts1 = String(host.time.now());
   var sig1 = tianyiSignature({ AppKey: APP_KEY_H5, Timestamp: ts1, sessionKey: sessionKey });
-  var tokHeaders = tianyiHeaders(cookie);
+  var tokHeaders = tianyiHeaders(cookie, browserId);
   tokHeaders['AppKey'] = APP_KEY_H5;
   tokHeaders['Timestamp'] = ts1;
   tokHeaders['Signature'] = sig1;
@@ -197,8 +250,8 @@ function resolveTianyiShare(args) {
   var shareCode = extractShareCode(raw);
   if (!shareCode) throw new Error('未识别到天翼云盘分享链接');
   var accessCode = extractPassword(raw, args && (args.password || args.pwd || args.accessCode));
-  var cookie = (args && args.cookie) ? String(args.cookie) : getActiveCookie();
-  var headers = tianyiHeaders(cookie);
+  var cred = getTianyiCred(args);
+  var headers = tianyiHeaders(cred.cookie, cred.browserId);
 
   var info = httpGetJson(
     'https://cloud.189.cn/api/open/share/getShareInfoByCodeV2.action?shareCode=' + encodeURIComponent(shareCode),
@@ -297,18 +350,17 @@ function resolveTianyiShare(args) {
 function getDownloadUrl(args) {
   if (!args || (!args.id && !args.fileId)) throw new Error('天翼云盘缺少文件 id');
   var fileId = String(args.id || args.fileId);
-  var cookie = args.cookie ? String(args.cookie) : getActiveCookie();
-  if (!cookie) throw new Error('天翼云盘获取直链需要登录账号 Cookie');
+  var cred = getTianyiCred(args);
+  if (!cred.cookie) throw new Error('天翼云盘获取直链需要登录账号 Cookie');
 
-  var u = 'https://cloud.189.cn/api/open/file/getFileDownloadUrl.action?fileId=' +
-    encodeURIComponent(fileId) + '&noCache=0.' + String(host.time.now());
-  var out = httpGetJson(u, tianyiHeaders(cookie));
+  var u = withNoCache('https://cloud.189.cn/api/open/file/getFileDownloadUrl.action?fileId=' + encodeURIComponent(fileId));
+  var out = httpGetJson(u, tianyiHeaders(cred.cookie, cred.browserId));
   var dl = out && out.fileDownloadUrl ? String(out.fileDownloadUrl) : '';
   var errCode = out && out.errorCode ? String(out.errorCode) : '';
   var resMsg = out && out.res_message ? String(out.res_message) : '';
   var mobile = false;
   if (!dl && (errCode.toLowerCase() === 'filetoolarge' || resMsg.indexOf('FileTooLarge') >= 0)) {
-    dl = tianyiH5SignedDownload(cookie, fileId);
+    dl = tianyiH5SignedDownload(cred.cookie, fileId, cred.browserId);
     mobile = true;
   }
   if (!dl) throw new Error('天翼云盘未返回下载地址（' + (resMsg || errCode || '未知原因') + '）');
@@ -323,16 +375,44 @@ function getDownloadUrl(args) {
 }
 
 // =========================================================================
-// 个人网盘浏览与账号验证（对齐 login_verify.go / providers_external.go）
+// 个人网盘浏览与账号验证（对齐 login_verify.go / providers_external.go / NativeExternalDriveApis.kt）
 // =========================================================================
 
-function getTianyiCookie(args) {
+function getTianyiCred(args) {
   if (args) {
-    if (args.cookie) return String(args.cookie).trim();
-    if (args.secret) return String(args.secret).trim();
-    if (args.token) return String(args.token).trim();
+    var explicitBrowserId = String(args.browserId || args.browser_id || '').trim();
+    var candidates = [args.cookie, args.secret, args.token];
+    for (var i = 0; i < candidates.length; i++) {
+      if (candidates[i]) {
+        var parsed = unwrapCredential(candidates[i]);
+        if (parsed.cookie) {
+          return {
+            cookie: parsed.cookie,
+            browserId: parsed.browserId || explicitBrowserId
+          };
+        }
+      }
+    }
+    if (args.accountId && hasCapability('account') && host.account && typeof host.account.getSecret === 'function') {
+      try {
+        var acctRaw = host.account.getSecret(String(args.accountId), 'cookie') ||
+          host.account.getSecret(String(args.accountId), 'token') ||
+          host.account.getSecret(String(args.accountId), 'secret') || '';
+        var parsedAcct = unwrapCredential(acctRaw);
+        if (parsedAcct.cookie) {
+          return {
+            cookie: parsedAcct.cookie,
+            browserId: parsedAcct.browserId || explicitBrowserId
+          };
+        }
+      } catch (e) {}
+    }
   }
-  return getActiveCookie();
+  return getActiveCred();
+}
+
+function getTianyiCookie(args) {
+  return getTianyiCred(args).cookie;
 }
 
 function parseCookieMap(header) {
@@ -362,64 +442,110 @@ function hasPlausibleTianyiCookie(cookie) {
     has('sson', 10);
 }
 
+function fetchTianyiAccountSnapshot(cred) {
+  var browserId = cred.browserId || randomHex32();
+  var headers = tianyiHeaders(cred.cookie, browserId);
+  var endpoints = [
+    { key: 'brief', url: 'https://cloud.189.cn/api/portal/v2/getUserBriefInfo.action' },
+    { key: 'portal', url: 'https://cloud.189.cn/api/open/user/getUserInfoForPortal.action' },
+    { key: 'sizeInfo', url: 'https://cloud.189.cn/api/portal/getUserSizeInfo.action?needClassification=true' }
+  ];
+  var results = {};
+  var lastErr = '';
+  for (var i = 0; i < endpoints.length; i++) {
+    try {
+      var res = httpGetJson(withNoCache(endpoints[i].url), headers);
+      if (res && (res.res_code === undefined || Number(res.res_code) === 0)) {
+        results[endpoints[i].key] = res;
+      } else if (res && res.res_message) {
+        lastErr = String(res.res_message);
+      }
+    } catch (e) {
+      lastErr = e && e.message ? e.message : String(e);
+    }
+  }
+  if (!results.brief && !results.portal && !results.sizeInfo) {
+    try {
+      var probe = httpGetJson(
+        withNoCache('https://cloud.189.cn/api/open/file/listFiles.action?pageSize=1&pageNum=1&mediaType=0&folderId=-11'),
+        headers
+      );
+      if (probe && (probe.res_code === undefined || Number(probe.res_code) === 0)) {
+        results.probe = probe;
+      } else if (probe && probe.res_message) {
+        lastErr = String(probe.res_message);
+      }
+    } catch (e) {
+      lastErr = e && e.message ? e.message : String(e);
+    }
+  }
+  if (!results.brief && !results.portal && !results.sizeInfo && !results.probe) {
+    return {
+      ok: false,
+      nickname: '',
+      usedBytes: 0,
+      totalBytes: 0,
+      error: lastErr || '天翼云盘登录态无效或已过期，请确认已在页面进入个人网盘后再点保存'
+    };
+  }
+  var portal = results.portal || null;
+  var brief = results.brief || null;
+  var sizeInfo = results.sizeInfo || null;
+  var nick = String(
+    (portal && portal.userExtResp && portal.userExtResp.nickName) ||
+    (brief && brief.nickname) ||
+    (brief && brief.loginName) ||
+    (portal && portal.nickName) ||
+    (portal && portal.loginName) ||
+    ''
+  ).trim() || '天翼云盘用户';
+  var cap = sizeInfo && sizeInfo.cloudCapacityInfo ? sizeInfo.cloudCapacityInfo : null;
+  var used = (cap && cap.usedSize !== undefined && Number(cap.usedSize) >= 0)
+    ? Number(cap.usedSize)
+    : (Number(portal && portal.size) || 0);
+  var total = (cap && cap.totalSize !== undefined && Number(cap.totalSize) >= 0)
+    ? Number(cap.totalSize)
+    : (Number(portal && portal.capacity) || 0);
+  return {
+    ok: true,
+    nickname: nick,
+    usedBytes: used,
+    totalBytes: total,
+    browserId: browserId,
+    error: ''
+  };
+}
+
 function verifyAccount(args) {
-  var cookie = getTianyiCookie(args);
-  if (!hasPlausibleTianyiCookie(cookie)) {
+  var cred = getTianyiCred(args);
+  if (!hasPlausibleTianyiCookie(cred.cookie)) {
     return { ok: false, nickname: '', usedBytes: 0, totalBytes: 0, error: '天翼云盘 Cookie 缺少有效的登录凭证' };
   }
-  try {
-    var out = httpGetJson(
-      'https://cloud.189.cn/api/open/user/getUserInfoForPortal.action',
-      {
-        'Cookie': cookie,
-        'Accept': 'application/json;charset=UTF-8',
-        'Referer': 'https://cloud.189.cn/',
-        'User-Agent': UA_DESKTOP
-      }
-    );
-    if (!out || Number(out.res_code) !== 0) {
-      return { ok: false, nickname: '', usedBytes: 0, totalBytes: 0, error: String((out && out.res_message) || '天翼云盘登录态已失效') };
-    }
-    var nick = String(out.nickName || out.loginName || '').trim() || '天翼云盘账号';
-    return {
-      ok: true,
-      nickname: nick,
-      usedBytes: Number(out.size) || 0,
-      totalBytes: Number(out.capacity) || 0,
-      error: ''
-    };
-  } catch (e) {
-    return { ok: false, nickname: '', usedBytes: 0, totalBytes: 0, error: e && e.message ? e.message : String(e) };
-  }
+  var snap = fetchTianyiAccountSnapshot(cred);
+  return {
+    ok: snap.ok,
+    nickname: snap.nickname,
+    usedBytes: snap.usedBytes,
+    totalBytes: snap.totalBytes,
+    error: snap.error
+  };
 }
 
 function fetchQuota(args) {
-  var cookie = getTianyiCookie(args);
-  if (!cookie) return { usedBytes: 0, totalBytes: 0 };
-  try {
-    var out = httpGetJson(
-      'https://cloud.189.cn/api/open/user/getUserInfoForPortal.action',
-      {
-        'Cookie': cookie,
-        'Accept': 'application/json;charset=UTF-8',
-        'Referer': 'https://cloud.189.cn/',
-        'User-Agent': UA_DESKTOP
-      }
-    );
-    if (!out || Number(out.res_code) !== 0) return { usedBytes: 0, totalBytes: 0 };
-    return { usedBytes: Number(out.size) || 0, totalBytes: Number(out.capacity) || 0 };
-  } catch (e) {
-    return { usedBytes: 0, totalBytes: 0 };
-  }
+  var cred = getTianyiCred(args);
+  if (!cred.cookie) return { usedBytes: 0, totalBytes: 0 };
+  var snap = fetchTianyiAccountSnapshot(cred);
+  if (!snap.ok) return { usedBytes: 0, totalBytes: 0 };
+  return { usedBytes: snap.usedBytes, totalBytes: snap.totalBytes };
 }
 
 function listDir(args) {
-  var cookie = getTianyiCookie(args);
-  if (!cookie) throw new Error('请先在「网盘」页登录天翼云盘后再浏览文件');
+  var cred = getTianyiCred(args);
+  if (!cred.cookie) throw new Error('请先在「网盘」页登录天翼云盘后再浏览文件');
   var fid = args ? String(args.dirId || args.parentId || '').trim() : '';
   if (!fid) fid = '-11';
   var kw = args && args.keyword ? String(args.keyword).trim().toLowerCase() : '';
-  var headers = tianyiHeaders(cookie);
+  var headers = tianyiHeaders(cred.cookie, cred.browserId);
   var items = [];
   var seen = {};
 
@@ -496,6 +622,68 @@ function deleteItems(args) {
   return { ok: false, error: '天翼云盘批量删除暂未支持' };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!fid && !shareUrl && !shareId) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var cred = getTianyiCred({
+    accountId: accountId,
+    cookie: ctx.cookie,
+    secret: ctx.secret,
+    token: ctx.token,
+    browserId: ctx.browserId || ref.browserId
+  });
+  if (!cred.cookie) {
+    throw new Error('天翼云盘续链需要登录账号 Cookie，请先登录账号');
+  }
+  if (!fid && (shareUrl || shareId)) {
+    var targetShare = shareUrl || ('https://cloud.189.cn/t/' + shareId);
+    var shareRes = resolveTianyiShare({ url: targetShare, password: pwd, cookie: cred.cookie, browserId: cred.browserId });
+    var items = (shareRes && shareRes.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && !items[i].isDir) {
+        if (!name || items[i].name === name || items.length === 1) {
+          fid = String(items[i].id || '');
+          if (!name) name = String(items[i].name || '');
+          break;
+        }
+      }
+    }
+    if (!fid) {
+      throw new Error('分享中未找到目标文件，无法自动续链');
+    }
+  }
+  var fresh = getDownloadUrl({
+    id: fid,
+    fileId: fid,
+    name: name,
+    cookie: cred.cookie,
+    browserId: cred.browserId
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': UA_DESKTOP, 'Referer': 'https://cloud.189.cn/' },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'tianyi',
   name: '天翼云盘',
@@ -504,7 +692,7 @@ plugin.registerCloudProvider({
     'https://cloud.189.cn/web/share*',
     'https://h5.cloud.189.cn/share.html*'
   ],
-  capabilities: ['share', 'drive', 'account', 'folderList', 'h5SignFallback'],
+  capabilities: ['share', 'drive', 'account', 'folderList', 'h5SignFallback', 'refresh_link'],
   loginSpec: {
     methods: ['cookie', 'webLogin'],
     loginUrl: 'https://cloud.189.cn/',
@@ -514,6 +702,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveTianyiShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

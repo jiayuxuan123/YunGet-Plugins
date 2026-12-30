@@ -1,0 +1,69 @@
+name: PR Review (Keyless Checks)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ed25519 self-test
+        run: python tools/sign_plugin.py selftest
+      - name: Validate plugin manifests as JSON
+        run: |
+          python - <<'EOF'
+          import json, pathlib, sys
+          root = pathlib.Path('plugins')
+          files = sorted(list(root.glob('*/turbodl-plugin.json')) + list(root.glob('*/manifest.json')))
+          assert files, 'No plugin manifests found'
+          for path in files:
+              data = json.loads(path.read_text(encoding='utf-8'))
+              assert isinstance(data, dict), f'{path} is not a JSON object'
+              print(f'OK JSON: {path}')
+          print(f'Validated {len(files)} manifest files.')
+          EOF
+      - name: JavaScript syntax check on all plugins
+        run: |
+          set -euo pipefail
+          count=0
+          for f in plugins/*/*.js; do
+            node --check "$f"
+            count=$((count + 1))
+          done
+          echo "Syntax check passed for ${count} plugin JS files."
+      - name: Static security checks (no eval/new Function, no private keys)
+        run: |
+          python - <<'EOF'
+          import pathlib, re, sys
+          errors = []
+          key_files = sorted(pathlib.Path('keys').glob('*.key')) if pathlib.Path('keys').exists() else []
+          if key_files:
+              for kf in key_files:
+                  errors.append(f'Forbidden private key committed: {kf}')
+          bad_patterns = [
+              (re.compile(r'\beval\s*\('), 'eval('),
+              (re.compile(r'\bnew\s+Function\s*\('), 'new Function('),
+          ]
+          for js in sorted(pathlib.Path('plugins').glob('*/*.js')):
+              text = js.read_text(encoding='utf-8')
+              for pat, label in bad_patterns:
+                  for m in pat.finditer(text):
+                      line_no = text.count('\n', 0, m.start()) + 1
+                      errors.append(f'Forbidden pattern {label} in {js}:{line_no}')
+          if errors:
+              for e in errors:
+                  print('ERROR:', e, file=sys.stderr)
+              sys.exit(1)
+          print('Static security checks passed.')
+          EOF

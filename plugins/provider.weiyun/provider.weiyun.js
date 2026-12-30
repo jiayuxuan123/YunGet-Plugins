@@ -397,6 +397,38 @@ function getDownloadLink(args) {
   };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var parentId = String(ctx.parentId || ctx.path || ref.parentId || ref.path || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+
+  if (!fid) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh = getDownloadLink({
+    item: { id: fid, path: parentId, parentId: parentId, name: name },
+    cookie: ctx.cookie,
+    secret: ctx.secret,
+    token: ctx.token,
+    accountId: ctx.accountId || ref.accountId
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': DESKTOP_UA, 'Referer': SITE_ORIGIN + '/' },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'weiyun',
   name: '腾讯微云',
@@ -404,7 +436,7 @@ plugin.registerCloudProvider({
     'https://www.weiyun.com/*',
     'https://share.weiyun.com/*'
   ],
-  capabilities: ['drive', 'account', 'verifyAccount', 'quota'],
+  capabilities: ['drive', 'account', 'verifyAccount', 'quota', 'refresh_link'],
   loginSpec: {
     methods: ['cookie', 'webLogin'],
     webLoginUrl: 'https://www.weiyun.com/disk',
@@ -414,7 +446,8 @@ plugin.registerCloudProvider({
   fetchQuota: fetchQuota,
   listDir: listDir,
   getDownloadLink: getDownloadLink,
-  getDownloadUrl: getDownloadLink
+  getDownloadUrl: getDownloadLink,
+  onRefreshDownloadLink: onRefreshDownloadLink
 });
 
 if (hasPermission('ui') && typeof plugin.registerUiPanel === 'function') {

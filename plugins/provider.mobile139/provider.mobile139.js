@@ -728,6 +728,63 @@ function deleteItems(args) {
   }
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var cookie = getC139Cookie({ accountId: ctx.accountId || ref.accountId, cookie: ctx.cookie, secret: ctx.secret, token: ctx.token });
+
+  if (!fid && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  if (!shareId && shareUrl) {
+    shareId = extractLinkId(shareUrl);
+  }
+  if (!fid && (shareUrl || shareId)) {
+    var sUrl = shareUrl || ('https://yun.139.com/link/w/i/' + shareId);
+    var shareRes = resolveC139Share({ input: sUrl, password: pwd });
+    var items = (shareRes && shareRes.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && !items[i].isDir && (!name || items[i].name === name || items.length === 1)) {
+        fid = String(items[i].id || '');
+        if (!shareId && items[i].shareId) shareId = String(items[i].shareId);
+        if (!name) name = String(items[i].name || '');
+        break;
+      }
+    }
+  }
+  if (!fid) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  if (!shareId && !cookie) {
+    throw new Error('139 云盘个人文件续链需要登录账号');
+  }
+  var fresh = getDownloadUrl({
+    id: fid,
+    fileId: fid,
+    shareId: shareId,
+    name: name,
+    cookie: cookie
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': UA_DESKTOP, 'Referer': 'https://yun.139.com/' },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'mobile139',
   name: '中国移动云盘',
@@ -736,7 +793,7 @@ plugin.registerCloudProvider({
     'https://caiyun.139.com/*',
     'https://mcloud.139.com/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'noSaveDirect'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'noSaveDirect', 'refresh_link'],
   loginSpec: {
     methods: ['cookie', 'webLogin'],
     loginUrl: 'https://yun.139.com/',
@@ -746,6 +803,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveC139Share,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

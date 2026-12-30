@@ -536,6 +536,67 @@ function moveItems(args) {
   return { ok: true, count: ids.length };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var token = getActiveToken({ token: ctx.token || ctx.secret || '' });
+
+  if (!fid && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh;
+  if (shareId && fid) {
+    fresh = getDownloadUrl({ shareId: shareId, id: fid, fileId: fid, name: name });
+  } else if (shareUrl) {
+    var shareRes = resolveOneDriveShare({ input: shareUrl });
+    var items = (shareRes && shareRes.items) || [];
+    var matched = null;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && !items[i].isDir && ((fid && String(items[i].id) === fid) || (name && items[i].name === name) || items.length === 1)) {
+        matched = items[i];
+        break;
+      }
+    }
+    if (matched && matched.url) {
+      fresh = {
+        url: matched.url,
+        fileName: matched.name || name,
+        size: matched.size || 0,
+        headers: matched.headers || { 'User-Agent': UA_DESKTOP }
+      };
+    }
+  } else if (fid && token) {
+    var meta = graphRequest(token, 'GET', '/me/drive/items/' + encodeURIComponent(fid) + '?$select=id,name,size,@microsoft.graph.downloadUrl');
+    var d = (meta && meta.data) || {};
+    var dl = String(d['@microsoft.graph.downloadUrl'] || '').trim();
+    if (dl) {
+      fresh = {
+        url: dl,
+        fileName: sanitizeFileName(d.name || name),
+        size: Number(d.size) || 0,
+        headers: { 'User-Agent': UA_DESKTOP }
+      };
+    }
+  }
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': UA_DESKTOP },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'onedrive',
   name: 'OneDrive',
@@ -544,7 +605,7 @@ plugin.registerCloudProvider({
     'https://onedrive.live.com/*',
     'https://*.sharepoint.com/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'noSaveDirect'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'noSaveDirect', 'refresh_link'],
   loginSpec: {
     methods: ['oauth', 'token', 'sessionJson'],
     secretKeys: ['accessToken', 'token', 'session'],
@@ -554,6 +615,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveOneDriveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

@@ -671,11 +671,94 @@ function deleteItems(args) {
   return { ok: true };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var stoken = String(ctx.stoken || ctx.shareToken || ref.stoken || ref.shareToken || '').trim();
+  var fidToken = String(ctx.fidToken || ref.fidToken || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var size = Number(ctx.size || ref.size || 0);
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!fid && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var cookie = resolveCookie({ accountId: accountId, cookie: ctx.cookie, secret: ctx.secret, token: ctx.token });
+  if (!cookie) {
+    throw new Error('UC 网盘续链需要登录 Cookie，请先登录账号');
+  }
+  if (shareId || shareUrl) {
+    if (!stoken || !fidToken || !fid) {
+      var targetShare = shareUrl || ('https://drive.uc.cn/s/' + shareId);
+      var shareRes = resolveShare({ url: targetShare, password: pwd, cookie: cookie });
+      if (!shareRes || !shareRes.shareToken) {
+        throw new Error('UC 分享刷新未返回有效会话令牌');
+      }
+      stoken = String(shareRes.shareToken || '');
+      if (!shareId) shareId = String(shareRes.shareId || '');
+      var items = shareRes.items || [];
+      var matched = null;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i] && !items[i].isDir && ((fid && String(items[i].id) === fid) || (name && items[i].name === name) || items.length === 1)) {
+          matched = items[i];
+          break;
+        }
+      }
+      if (!matched) {
+        throw new Error('分享中未找到目标文件，可能已被删除');
+      }
+      fid = String(matched.id || fid);
+      fidToken = String(matched.fidToken || fidToken);
+    }
+    var shareLink = getDownloadUrl({
+      item: { id: fid, fid: fid, shareId: shareId, shareToken: stoken, fidToken: fidToken, size: size },
+      cookie: cookie,
+      accountId: accountId
+    });
+    var sUrl = shareLink && shareLink.url ? String(shareLink.url).trim() : '';
+    if (!sUrl || (oldUrl && sUrl === oldUrl)) {
+      throw new Error('未获取到新的有效直链，已停止重试');
+    }
+    return {
+      url: sUrl,
+      downloadUrl: sUrl,
+      fileName: name,
+      size: Number(shareLink.size || size || 0),
+      headers: shareLink.headers || {},
+      stoken: stoken,
+      fidToken: fidToken,
+      refreshed: true
+    };
+  }
+  var driveLink = getDownloadUrl({
+    item: { id: fid, fid: fid, size: size },
+    cookie: cookie,
+    accountId: accountId
+  });
+  var dUrl = driveLink && driveLink.url ? String(driveLink.url).trim() : '';
+  if (!dUrl || (oldUrl && dUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: dUrl,
+    downloadUrl: dUrl,
+    fileName: name,
+    size: Number(driveLink.size || size || 0),
+    headers: driveLink.headers || {},
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'uc',
   name: 'UC网盘',
   matchPatterns: ['https://drive.uc.cn/s/*', 'http://drive.uc.cn/s/*'],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'tempTransfer', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'tempTransfer', 'verifyAccount', 'refresh_link'],
   loginSpec: {
     methods: ['webLogin', 'cookie'],
     webLoginUrl: 'https://drive.uc.cn/',
@@ -684,6 +767,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

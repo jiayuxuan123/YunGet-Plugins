@@ -151,6 +151,44 @@ function extractShareInfo(text, manualPwd) {
   };
 }
 
+function getHeader(resp, name) {
+  if (!resp || !resp.headers) return '';
+  var target = String(name).toLowerCase();
+  for (var k in resp.headers) {
+    if (Object.prototype.hasOwnProperty.call(resp.headers, k) && String(k).toLowerCase() === target) {
+      var v = resp.headers[k];
+      return Object.prototype.toString.call(v) === '[object Array]' ? String(v[0] || '') : String(v || '');
+    }
+  }
+  return '';
+}
+
+function isHtmlInterceptBody(resp) {
+  if (!resp) return false;
+  var ct = getHeader(resp, 'content-type').toLowerCase();
+  var body = String(resp.body || '').trim();
+  if (!body) return false;
+  if (ct.indexOf('text/html') >= 0) return true;
+  var head = body.slice(0, 256).toLowerCase();
+  return head.indexOf('<!doctype') === 0 || head.indexOf('<html') === 0 || head.indexOf('<head') === 0 || head.indexOf('<script') === 0 || head.charAt(0) === '<';
+}
+
+function htmlInterceptError(resp, scene) {
+  var status = resp ? (Number(resp.status) || 0) : 0;
+  var bodyLow = String((resp && resp.body) || '').toLowerCase();
+  var isChallenge = bodyLow.indexOf('captcha') >= 0 ||
+    bodyLow.indexOf('cloudflare') >= 0 ||
+    bodyLow.indexOf('challenge') >= 0 ||
+    bodyLow.indexOf('verify') >= 0 ||
+    bodyLow.indexOf('验证') >= 0 ||
+    bodyLow.indexOf('人机') >= 0 ||
+    bodyLow.indexOf('safe') >= 0;
+  if (isChallenge) {
+    return new Error(scene + '返回了网页安全验证页面（HTML，HTTP ' + status + '），请在浏览器打开该分享完成验证后重试');
+  }
+  return new Error(scene + '返回了 HTML 拦截页而非 JSON（HTTP ' + status + '），请在浏览器打开确认可访问后重试');
+}
+
 function httpJson(opts) {
   var resp = host.http.request({
     url: opts.url,
@@ -163,10 +201,18 @@ function httpJson(opts) {
     as: 'text'
   });
   var data = {};
-  if (resp && resp.body) {
-    try { data = JSON.parse(String(resp.body)); } catch (e) {}
+  var parseError = false;
+  var isHtml = false;
+  var rawBody = resp && resp.body !== undefined && resp.body !== null ? String(resp.body) : '';
+  if (rawBody) {
+    try {
+      data = JSON.parse(rawBody);
+    } catch (e) {
+      parseError = true;
+      isHtml = isHtmlInterceptBody(resp);
+    }
   }
-  return { resp: resp, data: data };
+  return { resp: resp, data: data, parseError: parseError, isHtml: isHtml };
 }
 
 function ctfileV4Token(cookie, force) {
@@ -278,6 +324,26 @@ function resolveShare(args) {
     method: 'GET',
     headers: headers
   });
+  if (r.isHtml) {
+    var fallbackHeaders = {
+      'User-Agent': DESKTOP_UA,
+      'Referer': 'https://url.ctfile.com/',
+      'Accept': 'application/json, text/javascript, */*; q=0.01',
+      'X-Requested-With': 'XMLHttpRequest'
+    };
+    if (cookie) fallbackHeaders['Cookie'] = cookie;
+    r = httpJson({
+      url: WEBAPI_BASE + '/getfile.php?' + q + '&r=' + encodeURIComponent(String(nowMs())),
+      method: 'GET',
+      headers: fallbackHeaders
+    });
+  }
+  if (r.isHtml) {
+    throw htmlInterceptError(r.resp, '城通网盘');
+  }
+  if (r.parseError) {
+    throw new Error('城通网盘返回格式异常（HTTP ' + (r.resp ? (r.resp.status || 0) : 0) + '）');
+  }
   var cr = r.data || {};
   var fileObj = cr.file || {};
   var errType = String(fileObj.error_type || '');
@@ -288,6 +354,9 @@ function resolveShare(args) {
     throw new Error('城通分享失败：' + String(fileObj.message || cr.message || '') + ' (' + String(cr.code) + ')');
   }
   var fileId = String(fileObj.file_id || '').trim();
+  if (!fileId) {
+    throw new Error('城通分享未返回有效文件信息，可能链接已失效或需网页验证');
+  }
   var fileName = sanitizeFileName(fileObj.file_name || info.fileCode);
   var fileSize = Number(fileObj.file_size_bytes || 0) || 0;
   var userId = String(fileObj.userid || '').trim();
@@ -310,8 +379,17 @@ function resolveShare(args) {
       method: 'GET',
       headers: headers
     });
+    if (r2.isHtml) {
+      throw htmlInterceptError(r2.resp, '城通网盘取链接口');
+    }
+    if (r2.parseError) {
+      throw new Error('城通网盘取链接口返回格式异常（HTTP ' + (r2.resp ? (r2.resp.status || 0) : 0) + '）');
+    }
     var dr = r2.data || {};
     dlUrl = String(dr.download_url || dr.downurl || '');
+    if (!dlUrl && dr.message) {
+      throw new Error('城通取链失败：' + String(dr.message));
+    }
   }
 
   return {
@@ -514,6 +592,56 @@ function getDownloadLink(args) {
   };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!shareUrl && !shareId && !fid) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var cookie = resolveCookie({ accountId: accountId, cookie: ctx.cookie, secret: ctx.secret, token: ctx.token });
+  var fresh;
+  if (shareUrl || shareId) {
+    var targetUrl = shareUrl || ('https://url.ctfile.com/f/' + shareId);
+    var shareRes = resolveShare({ url: targetUrl, password: pwd, cookie: cookie });
+    var it = (shareRes && shareRes.items && shareRes.items[0]) || null;
+    if (it && it.url) {
+      fresh = { url: it.url, fileName: it.name || name, size: it.size || 0, headers: it.headers };
+    }
+  }
+  if ((!fresh || !fresh.url) && fid) {
+    if (!cookie) {
+      throw new Error('城通网盘个人文件续链需要登录 Cookie');
+    }
+    fresh = getDownloadLink({
+      id: fid,
+      fileId: fid,
+      shareId: shareId,
+      name: name,
+      cookie: cookie
+    });
+  }
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': DESKTOP_UA, 'Referer': 'https://www.ctfile.com/' },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'ctfile',
   name: '城通网盘',
@@ -530,7 +658,7 @@ plugin.registerCloudProvider({
     'https://*.400gb.com/f/*',
     'https://*.pipipan.com/f/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'verifyAccount', 'quota', 'webV4'],
+  capabilities: ['share', 'drive', 'account', 'verifyAccount', 'quota', 'webV4', 'refresh_link'],
   loginSpec: {
     methods: ['cookie', 'webLogin'],
     webLoginUrl: 'https://my.ctfile.com/',
@@ -539,6 +667,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadLink: getDownloadLink,
   getDownloadUrl: getDownloadLink,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir

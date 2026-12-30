@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-30T08:39:41Z",
+  "generatedAt": "2026-12-30T09:07:33Z",
   "source": {
     "id": "official",
     "name": "云取官方插件源",
@@ -724,8 +724,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.aliyun/provider.aliyun.js",
-          "sha256": "944510631d33d7b1e8bddaba56358625c3cf86dddcf390ae9e9e10c115b8fcdd",
-          "sizeBytes": 18776,
+          "sha256": "50bab8cd6f1e8f1d563528ada4c999cabb49e48d2ef43ce4a04179750cbccb61",
+          "sizeBytes": 20216,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -736,7 +736,7 @@
             "ui",
             "storage"
           ],
-          "signature": "5mvw7v9Uwp0xiMz2VQxVHseN5L+B2qqpSRW1iStdaIaTCF05Op97bhTjkBw5RC+pB/tE/XTO8qNaK8Of7xxECQ==",
+          "signature": "xb00nuDePtuvFL4kb41CU/n3JfuVM91rukIC/ZpSpY6Xvbh37zAwcRtQc5+vOeNC20hAf122JJ20BKXZobyoBw==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -871,8 +871,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.baidu/provider.baidu.js",
-          "sha256": "9a5efa9305cf8dde4a2e913dc8c442dd77aa114806fac685b17e8dd7c5f0aefe",
-          "sizeBytes": 35866,
+          "sha256": "adc9a8a969a7bb01f9a5f8118f2d51a161cb72dbc7ec78d1f720236095437760",
+          "sizeBytes": 38662,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -883,7 +883,7 @@
             "ui",
             "storage"
           ],
-          "signature": "RD6YsqkMcyxa163FbzpOkpKnXtwBDH/51jrf1RdKKTsbhqvAHC+8MSS2zA0E53jNXwFGsj92GhIPSOg1vDzmCA==",
+          "signature": "aqkkY23mNQD4ItMQ+tLlY6dtKCrg4gwTqRUAvdQWFAySqtgvs58N0iXuBGA5CBhZ5XfXSif7AXpPc4VqKhC/DQ==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -1018,8 +1018,8 @@
           "version": "2.0.0",
           "releasedAt": "2026-12-29T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.ctfile/provider.ctfile.js",
-          "sha256": "b7795f59bece6eac44416983fc4437bf695dc8f5c4b1eae0dfcd64b1228d0d45",
-          "sizeBytes": 21089,
+          "sha256": "f2003480834aba3876b7f9dfb474c46f4cdea906d153fc7321172c090beaef24",
+          "sizeBytes": 26331,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1031,7 +1031,7 @@
             "ui",
             "storage"
           ],
-          "signature": "NDWgSIpkErlA00rsAdePt5YuoDq2uzKJucM3G3570ll6Ulx0pIlP9GEbhiOzqkpW0GBNQglxdfoUdQSXG51WAg==",
+          "signature": "71Xse3+Tp36nmXMdIIFdNIo5mi9wHRC9VaBq/fx7COegB2l415lVhWfO+GVurM/CsXkcJbHPRN479RhakatcCQ==",
           "keyId": "official-2026",
           "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，新增持久化 RenderIR 面板。",
           "manifest": {
@@ -1115,8 +1115,8 @@
           "version": "2.0.0",
           "releasedAt": "2026-12-29T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.feijipan/provider.feijipan.js",
-          "sha256": "c760cb6636cb5cd3293c51d58ce7d617f6ca10e84e2fb5ad7554fa7ceb1c6e78",
-          "sizeBytes": 26781,
+          "sha256": "a0200a7f711d1029a343ae2e48ee9d972df19042c3a324dc391e16e5774eeff1",
+          "sizeBytes": 29351,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1128,7 +1128,7 @@
             "ui",
             "storage"
           ],
-          "signature": "bo/AxMk+sDLCVBn3xdGJUYKQ536PMQV35zhZoopLsKjsxGpDP2SjNWr+n9RzSw0vCEQ9JCxGoPklHZHTtSaQCg==",
+          "signature": "LWVC42ty5o8GNnjoM8TODftpyLnjxnozmODj4+WgO1eRICRhlmuawkfVvzv7rXvsibZNJ2hTFgLInJ8ZmXhPCA==",
           "keyId": "official-2026",
           "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，内置纯 JS AES-128-ECB 加解密与持久化 RenderIR 面板。",
           "manifest": {
@@ -1212,8 +1212,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.gdrive/provider.gdrive.js",
-          "sha256": "8e2e8862edaf768a33b1152ddfb456d3d2726a08e704cb8e3575d96031feb950",
-          "sizeBytes": 23290,
+          "sha256": "f2961976b3b88bdaf4278627a5c23b34be364337b71241e5bd6a207e2832bcf6",
+          "sizeBytes": 24955,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1224,7 +1224,7 @@
             "ui",
             "storage"
           ],
-          "signature": "7l6MBterouTXRt6pEgc09dhplegobCl6YMakpQHI+BuewMhMnth2UrnQ6p1wzjWThGXmVvZjXavwypaMZOg6Cw==",
+          "signature": "hXAHzeSo2w/JR51HmpyB3yrtmOed/KrCN8DJfsrOcv5vSuyPcbgiVqG1VINlupZcnJDXmyDI/4Kwa99hBu+bCg==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -1359,8 +1359,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.guangya/provider.guangya.js",
-          "sha256": "363db81973a49004985236dc9b94994e3fef97a2c35e5f09722210b16747c05d",
-          "sizeBytes": 20572,
+          "sha256": "5772309907301ae07b39cb2945919df19e256313786b88f0f437adb51dd21538",
+          "sizeBytes": 22985,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1369,7 +1369,7 @@
             "log",
             "account"
           ],
-          "signature": "1+OK4BpXbRvNliR8edJw1BYFmtHF6JgtzWbFoyoG7Iu3vmHhX+rKfUDxSq1lfY9SseN6QXM64raA3nwU7zyvCQ==",
+          "signature": "RiAO8g3SPW0r4UIl48j3XDzUapFB0klG+uQIlESJag2hWDNLiujIcMpjwgQzibHsR9I8SfczTKCBKti2zF5qBg==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -1502,8 +1502,8 @@
           "version": "2.0.0",
           "releasedAt": "2026-12-29T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.ilanzou/provider.ilanzou.js",
-          "sha256": "63ef79c96508b82dd1f5ceaa4a03cdd6f87483b2ffc66b6a5c78939361904a3a",
-          "sizeBytes": 23140,
+          "sha256": "3505aceb5bc1a78bf79e97ef1bec99d43e8fc4131b630834a63278ee930a7db2",
+          "sizeBytes": 25370,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1515,7 +1515,7 @@
             "ui",
             "storage"
           ],
-          "signature": "OOnslm8WfF0CykR1xcQuK0yEhTWi4fw9GngxjvcKl7tzBJMoYOY4SnKHRrgnSm3Ux7LnauL4vpaOk8EmPNRABA==",
+          "signature": "wXmM7W4ptp6mmP0/jP7ZvVH8N79bWUVZkWQ4Ksfjiqk/8jsNNZhsHoChzASZ6SJXrGpQJ+Kk5NZ+CAJ6F+ksAQ==",
           "keyId": "official-2026",
           "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，内置纯 JS AES-128-ECB 与持久化 RenderIR 面板。",
           "manifest": {
@@ -1600,8 +1600,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.jianguoyun/provider.jianguoyun.js",
-          "sha256": "5cb89057444826096fb732708ad377fe2a0225f42d1c5ede834210fd23d95bcf",
-          "sizeBytes": 24648,
+          "sha256": "3105564201d0067172749e6e088e09edb38ff71fbbec5ef3b0206ce8fd3500f4",
+          "sizeBytes": 26653,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1610,7 +1610,7 @@
             "log",
             "account"
           ],
-          "signature": "/vm1tlowJ0QmHPKMgo1yigbtkrh3PI2KXH5t0sJYnNcphgLVkdDLc3nfDQ6XBcJsdhpBdxSUwvQ4BHJIYPhFCQ==",
+          "signature": "HkwzcLqhnMy6NM5AfSiMAszz+fgPvjb5PSTGfdvYmLtKftL/+kIxu9p7wXi5uPriRd8PPKPO6gnkzNGBz8StCw==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -1887,8 +1887,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.mega/provider.mega.js",
-          "sha256": "7ac5991fc87148bb3543c9369ae46fa1b7212b382201f37bc5744609686c7e29",
-          "sizeBytes": 17125,
+          "sha256": "52d2aae54f88396b627cf12115246261c912085d25589ddb4cfa896eef829edb",
+          "sizeBytes": 18967,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1899,7 +1899,7 @@
             "ui",
             "storage"
           ],
-          "signature": "k+4Ssvoqwm3X3PNxe+uC2LTcPV6JsLZyWKUEoy226QlyKNOFTvRWqgqk7ajTehD1fm6eRJGmcR789OvrDHYUCw==",
+          "signature": "78Kk3boyCKAAjC6Phc1J1qMkuacwSmhe/nC92luN9xJV/DTO7dT97p0gsI/oKTnVhLfaYI+oe9XIgAOqcYN9Cw==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2035,8 +2035,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.mobile139/provider.mobile139.js",
-          "sha256": "6435e3d67f2b558a55b1eda7ebc2f616a7aea04bbf9a9f977da63d74ad041d5f",
-          "sizeBytes": 27765,
+          "sha256": "751d700eac9fa248c1bd22be3f675f6da653966e9af60ca5986490d756c9679d",
+          "sizeBytes": 30192,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2046,7 +2046,7 @@
             "log",
             "account"
           ],
-          "signature": "U3tL0SPMKdKJlR4vzVqFL8c9E/3fwuB9iCEuYEdMESAwPO55DVbExC/iljnudxlhxOWJr2dvir3lPWDTwMDXCg==",
+          "signature": "HuyKbxK6iDojf+05xUrr+7usk84lD/A2nJ3WmRGHDGqwyGT3VmgTkOZnbJdip7mr+UxnAvSMzGfi9TiTudogCw==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2181,8 +2181,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.onedrive/provider.onedrive.js",
-          "sha256": "00b506354a40defc67d3547f740aceb55266f911d49af0e42fb57b38a7019c1e",
-          "sizeBytes": 22655,
+          "sha256": "434039a1f488ee30f6757def83d671d6f5df4bd26b56ad80cf1cc98674dcdfe6",
+          "sizeBytes": 25148,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2193,7 +2193,7 @@
             "ui",
             "storage"
           ],
-          "signature": "w/NEFMFIvvrd0/eQp+y1Jeirt3EYYILjY80aYogZUSIVF0bB3Ch/M1YRSpyT6dnPLZVlXLyZs4tZN/IaCsz6Cg==",
+          "signature": "QFii+kX8GVN8NkFK6dWZNays8nzHgbw4s6wJ91n3fs+IUv011cgfD9y4JZxl3P5jmfjajhunzO+Im+Sc0yeFAw==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2328,8 +2328,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.pan115/provider.pan115.js",
-          "sha256": "d6160fec9314e7f851b6023d7b15131654c2a6f0e5193411e0f68face4a4d32a",
-          "sizeBytes": 28760,
+          "sha256": "2d36fdbbd7d9a151a7237ab813f4a7fdcd38ce854e27edfad485749243554285",
+          "sizeBytes": 31359,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2340,7 +2340,7 @@
             "ui",
             "storage"
           ],
-          "signature": "O+iApkU/3N4LwN+UgzeZtveyc8NwsO5zEUIC+wnHTMaBpN7zA8AVf9PlHL+n7+2zfB3tr6LIlThu1LwPaN4dCg==",
+          "signature": "f22d05l3vnd7KZR+l8tArfC+tD8sOVsRh7d2MJYGw11kFrHbzS/Te12q3hGEiAvcesjMCCyrE36yydFd9gqRAQ==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2475,8 +2475,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.pan123/provider.pan123.js",
-          "sha256": "a2c886db03eb471256e0dcce667acf65fa96fb60973bf343518caf8cef288acf",
-          "sizeBytes": 20832,
+          "sha256": "91510b377af96d74874131ca2ac4909394d41aa53969396c7a5c4f2591ee2e72",
+          "sizeBytes": 23256,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2487,7 +2487,7 @@
             "ui",
             "storage"
           ],
-          "signature": "lE0c8Wm9M75o2qO+5aEFhEg2zpwrCLPC0VrFPifHK/UT/rkeemhoGHonHka6BeKnUQe/vniyGRXTRM6+uNeuCQ==",
+          "signature": "kPmyD+soJ5Q5luR0VPZ3MBa1lEdbq4Jd4g0mJaUjO6qJ1xXKcq4AXEn4oeoDFjg/xcikpovaMfxmx/LTS826Cg==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2622,8 +2622,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.pikpak/provider.pikpak.js",
-          "sha256": "314c6fb2045116605303dc0f0df90368ffea7833d17f4156148e46930d890a1d",
-          "sizeBytes": 24945,
+          "sha256": "6e78022ec2ce93926d6ad87e92eda219a8128f04b95d7e88daafc13117501725",
+          "sizeBytes": 27087,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2635,7 +2635,7 @@
             "ui",
             "storage"
           ],
-          "signature": "IQMx95XX1Kc7mRJ0njtBBI71k39TzV8nv1AN77DD8/80lHhIia3GEIesiXK3Lo85LkVu4nXcZ1l1mIxROgO/Cg==",
+          "signature": "l65ZtWoI+YjjZ5/IHIZH/OBL+YB2AKuSE5MjqwSur7oVxVkjlAfCBL7prBff2YV4421cB/Y+QpjCvOXrCG6cBg==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2922,8 +2922,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.terabox/provider.terabox.js",
-          "sha256": "6822be9a600bdc2d24e5f9092e1d353cf8d3144d41558353ead507050362df48",
-          "sizeBytes": 23228,
+          "sha256": "d2fc12614f3a59ba68b89d1c7c6ab524e03ce315279583fea555917261cc2fb7",
+          "sizeBytes": 25121,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2934,7 +2934,7 @@
             "ui",
             "storage"
           ],
-          "signature": "utEvio3820hne22go7HA6lXbq83Jnp+jdSU7jf1FOlY0tkRucm1hwFPTBqgglvmrtuEUpW1bFFEDZw9gj2u3CA==",
+          "signature": "NBqsV4nKKs9LpUsceId6MP0i6Qp015ClAlRUBeColekN9Sp1ZBdl85BqCdhHIJ+NS3bdAsh5d2u7NHrwOmCoCg==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -3069,8 +3069,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.tianyi/provider.tianyi.js",
-          "sha256": "09c1a76c7b6f173d32b1aee34a88c8ea18933e9ac787721c33d8cd2bee35da3c",
-          "sizeBytes": 19419,
+          "sha256": "7eaacafea854daa0ef7f9e3e4aa5d8308766005818763295c34ba995470bb4db",
+          "sizeBytes": 26599,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -3080,7 +3080,7 @@
             "log",
             "account"
           ],
-          "signature": "SmenkVUlWdhgGKrrvAHGZFxX8HtxElDxiZb75RVMI8Z+ByFSeda+OMze/G7f8C6j9HJdinnk1qljwjneLe4JAA==",
+          "signature": "jejADfkEuCmU2WCiO9y1vGuqOc//sYePiyurp/brDwUY3eACmq6lmKSHsFwx0T59KgiIkLWpndhYvTfptYixCQ==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -3215,8 +3215,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.uc/provider.uc.js",
-          "sha256": "b26af8f874b1d3e5d2453a1b72f5b3e8ad8e490cc52dac3a2ff0d7f17a214383",
-          "sizeBytes": 28363,
+          "sha256": "5d4c38302a404bee6ff8a75e61e9c40cf4dfc2e36f2d4cc644621181a2cc4bae",
+          "sizeBytes": 31884,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -3228,7 +3228,7 @@
             "ui",
             "storage"
           ],
-          "signature": "MvVBv1IxH9bxrl3PJRb/pyRPbe3+zdKVfHJO6Sdw83zW1Yiq2bCXys+NH9/X4m9KIFA+9XHL0esLtQ9rJj4zCw==",
+          "signature": "cXaAgdWPx28p3lc7w0drhIVVlStxbfVlTdQNX9FrS8GgD3+6/fs+tOSDEsCejxF2ltTTrCW1QFMAC4BZg3VCDA==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -3365,8 +3365,8 @@
           "version": "2.0.0",
           "releasedAt": "2026-12-29T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.weiyun/provider.weiyun.js",
-          "sha256": "856a7878d7bb972c2e85cc3357a1eb421ef14d77db03ef141214c880511a3681",
-          "sizeBytes": 15176,
+          "sha256": "2eceee02dedd6cc16ef4ada164f99824a7372414945ff0a60469553e447ab20c",
+          "sizeBytes": 16536,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -3378,7 +3378,7 @@
             "ui",
             "storage"
           ],
-          "signature": "xbsu0L3shfPkKv9h8x+Sti8M+vvT/lPAU0UGhADoB6PD1fZb/KV95sNhJIr9/T7LE1FHqoXdzi/lyta1bHQ/CQ==",
+          "signature": "4NVfGVaGR8iULcfL3EjObzkkfpxz4mw4B6PTOUWk7utvGciSZjKKQwIJ5WR6W2mwYrxeuF4CJgw2uw24jcSLCg==",
           "keyId": "official-2026",
           "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，新增持久化 RenderIR 面板。",
           "manifest": {
@@ -3461,8 +3461,8 @@
           "version": "2.0.0",
           "releasedAt": "2026-12-29T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.wopan/provider.wopan.js",
-          "sha256": "5d023225ef5b261e4adbbbc96985510eaef5faaf93a0837094fb7f62c9b421da",
-          "sizeBytes": 21684,
+          "sha256": "e8bfef5daf1f3e52751d30b61e09b76a3e19b7134487de9fcd35de64090fbc32",
+          "sizeBytes": 23020,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -3474,7 +3474,7 @@
             "ui",
             "storage"
           ],
-          "signature": "Ox9sqO0IXOsWBKvjyodk0cE2/XA8ZjMCMReoUc8dyjrM591KI3QdLqqwmeRgBAu+gEaSHriBPQS3O5CwR48mAg==",
+          "signature": "IW02Z7Z1YEd6T/vt6sh78poaLQ2DQabE0ILMq1bJlItfPAr1IB07CRFlufclV3QZPQpmSH6FFaOlwW6e2/I4AQ==",
           "keyId": "official-2026",
           "changelog": "2.0.0：基于 Go 解析器完整移植为跨平台 ABI v2 CloudProvider 插件，新增持久化 RenderIR 面板。",
           "manifest": {
@@ -3557,8 +3557,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.xunlei/provider.xunlei.js",
-          "sha256": "0495a653d198bc8cc42e1b3f1f094457847206a675f3221311c03a4e227f7e9f",
-          "sizeBytes": 30293,
+          "sha256": "25526f2e04dac45d0e22748243e5c7e118f3ef29525d7bb855586b60790a7314",
+          "sizeBytes": 32684,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -3568,7 +3568,7 @@
             "log",
             "account"
           ],
-          "signature": "ewYoJXHhM+94WepA4xIMJHWo//Pe8jiU2ZP2DKzJgATgOlMt7zmd3OTDdn6NnWAFRMAbbYvImtVV9910aQxxDA==",
+          "signature": "QJFgKDXYsp2xuet9YqM9LT83GgTxnL+5khH/GT0XJLb9uBX1re2jS1/7lKh0nc/0a+a9SbR9/oiXRR5+gyBRDw==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {

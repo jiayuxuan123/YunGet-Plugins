@@ -547,6 +547,46 @@ function moveItems(args) {
   return { ok: true, count: paths.length, dest: dest };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ctx.passCode || ref.password || ref.pwd || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var cookie = getActiveCookie({ cookie: ctx.cookie, secret: ctx.secret, token: ctx.token });
+
+  if (!shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var targetShare = shareUrl || ('https://www.terabox.com/s/1' + shareId);
+  var res = resolveTeraBoxShare({ input: targetShare, password: pwd, cookie: cookie });
+  var items = (res && res.items) || [];
+  var matched = null;
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    if (!it || it.isDir || !it.url) continue;
+    if ((fid && String(it.id) === fid) || (name && it.name === name) || items.length === 1) {
+      matched = it;
+      break;
+    }
+  }
+  var newUrl = matched && matched.url ? String(matched.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: matched.name || name,
+    size: Number(matched.size || ctx.size || ref.size || 0),
+    headers: matched.headers || { 'User-Agent': UA_DESKTOP, 'Referer': 'https://www.terabox.com/' },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'terabox',
   name: 'TeraBox',
@@ -560,7 +600,7 @@ plugin.registerCloudProvider({
     'https://4funbox.com/s/*',
     'https://mirrobox.com/s/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'refresh_link'],
   loginSpec: {
     methods: ['cookie'],
     secretKeys: ['cookie'],
@@ -570,6 +610,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveTeraBoxShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

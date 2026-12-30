@@ -499,6 +499,39 @@ function deleteItems(args) {
   throw new Error('阿里云盘 批量删除暂未在 Go/插件实现中提供');
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var driveId = String(ctx.driveId || ctx.shareId || ref.driveId || ref.shareId || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var accountId = String(ctx.accountId || ref.accountId || '').trim();
+
+  if (!fid) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh = getDownloadUrl({
+    item: { id: fid, fileId: fid, driveId: driveId, shareId: driveId, size: Number(ctx.size || ref.size || 0) },
+    accountId: accountId,
+    cookie: ctx.cookie,
+    token: ctx.token,
+    secret: ctx.secret
+  });
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: name,
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': DESKTOP_UA, 'Referer': REFERER },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'aliyun',
   name: '阿里云盘',
@@ -508,7 +541,7 @@ plugin.registerCloudProvider({
     'https://www.aliyundrive.com/s/*',
     'https://aliyundrive.com/s/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'personalDrive', 'tokenRefresh', 'verifyAccount'],
+  capabilities: ['share', 'drive', 'account', 'personalDrive', 'tokenRefresh', 'verifyAccount', 'refresh_link'],
   loginSpec: {
     methods: ['token', 'webLogin'],
     webLoginUrl: 'https://www.alipan.com/',
@@ -517,6 +550,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

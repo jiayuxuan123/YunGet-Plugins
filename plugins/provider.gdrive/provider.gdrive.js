@@ -527,6 +527,48 @@ function moveItems(args) {
   return { ok: true, count: ids.length, targetId: targetId };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var token = ctx.token || ctx.secret || '';
+
+  if (!fid && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh;
+  if (fid) {
+    fresh = getDownloadUrl({ id: fid, fileId: fid, name: name, token: token });
+  } else {
+    var shareRes = resolveGDriveShare({ input: shareUrl, token: token });
+    var items = (shareRes && shareRes.items) || [];
+    var matched = items[0] || null;
+    if (matched && matched.url) {
+      fresh = {
+        url: matched.url,
+        fileName: matched.name || name,
+        size: matched.size || 0,
+        headers: matched.headers || { 'User-Agent': UA_DESKTOP }
+      };
+    }
+  }
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': UA_DESKTOP },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'gdrive',
   name: 'Google Drive',
@@ -534,7 +576,7 @@ plugin.registerCloudProvider({
     'https://drive.google.com/*',
     'https://drive.usercontent.google.com/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'noSaveDirect'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'noSaveDirect', 'refresh_link'],
   loginSpec: {
     methods: ['oauth', 'token', 'sessionJson'],
     secretKeys: ['accessToken', 'token', 'session'],
@@ -544,6 +586,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveGDriveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

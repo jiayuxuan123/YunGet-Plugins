@@ -614,6 +614,51 @@ function deleteItems(args) {
   }
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var path = String(ctx.path || ref.path || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+  var pwd = String(ctx.password || ctx.pwd || ref.password || ref.pwd || '').trim();
+
+  if (!shareUrl && !shareId && !path && !fid) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh;
+  if (shareUrl || shareId) {
+    var targetShare = shareUrl || ('https://www.jianguoyun.com/p/' + shareId);
+    var res = resolveJianguoyunShare({ input: targetShare, password: pwd });
+    var it = (res && res.items && res.items[0]) || null;
+    if (it && it.url) {
+      fresh = {
+        url: it.url,
+        fileName: it.name || name,
+        size: it.size || 0,
+        headers: it.headers || { 'User-Agent': UA_DESKTOP }
+      };
+    }
+  } else {
+    var davTarget = path && /^https?:\/\//i.test(path) ? path : (fid && /^https?:\/\//i.test(fid) ? fid : encodeDavUrl(path || fid, false));
+    fresh = getDownloadUrl({ url: davTarget, name: name });
+  }
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': UA_DESKTOP },
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'jianguoyun',
   name: '坚果云',
@@ -622,7 +667,7 @@ plugin.registerCloudProvider({
     'https://jianguoyun.com/p/*',
     'https://dav.jianguoyun.com/dav/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'webdav', 'noSaveDirect'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'webdav', 'noSaveDirect', 'refresh_link'],
   loginSpec: {
     methods: ['webdav', 'password'],
     loginUrl: 'https://www.jianguoyun.com/#/safety',
@@ -631,6 +676,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveJianguoyunShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,

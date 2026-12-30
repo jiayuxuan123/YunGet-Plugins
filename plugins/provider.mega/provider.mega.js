@@ -405,6 +405,55 @@ function moveItems(args) {
   return { ok: true, count: ids.length, targetId: targetId };
 }
 
+function onRefreshDownloadLink(ctx) {
+  ctx = ctx || {};
+  var ref = ctx.refreshReference && typeof ctx.refreshReference === 'object' ? ctx.refreshReference : {};
+  var oldUrl = String(ctx.oldUrl || ctx.previousUrl || ctx.url || '').trim();
+  var fid = String(ctx.fid || ctx.fileId || ctx.id || ref.fid || ref.fileId || ref.id || '').trim();
+  var shareId = String(ctx.shareId || ref.shareId || '').trim();
+  var shareUrl = String(ctx.shareUrl || ref.shareUrl || '').trim();
+  var shareToken = String(ctx.shareToken || ctx.fidToken || ctx.key || ref.shareToken || ref.key || '').trim();
+  var name = String(ctx.name || ctx.fileName || ref.name || ref.fileName || '').trim();
+
+  if (!fid && !shareId && !shareUrl) {
+    throw new Error('缺少原始分享或文件上下文，无法自动续链');
+  }
+  var fresh;
+  if (fid || shareId) {
+    fresh = getDownloadUrl({
+      id: fid,
+      fileId: fid,
+      shareId: shareId,
+      shareToken: shareToken,
+      name: name
+    });
+  } else {
+    var shareRes = resolveMegaShare({ input: shareUrl });
+    var it = (shareRes && shareRes.items && shareRes.items[0]) || null;
+    if (it && it.url) {
+      fresh = {
+        url: it.url,
+        fileName: it.name || name,
+        size: it.size || 0,
+        headers: it.headers || { 'User-Agent': UA_DESKTOP }
+      };
+    }
+  }
+  var newUrl = fresh && fresh.url ? String(fresh.url).trim() : '';
+  if (!newUrl || (oldUrl && newUrl === oldUrl)) {
+    throw new Error('未获取到新的有效直链，已停止重试');
+  }
+  return {
+    url: newUrl,
+    downloadUrl: newUrl,
+    fileName: fresh.fileName || name,
+    size: Number(fresh.size || ctx.size || ref.size || 0),
+    headers: fresh.headers || { 'User-Agent': UA_DESKTOP },
+    meta: fresh.meta,
+    refreshed: true
+  };
+}
+
 plugin.registerCloudProvider({
   id: 'mega',
   name: 'MEGA',
@@ -413,7 +462,7 @@ plugin.registerCloudProvider({
     'https://mega.nz/folder/*',
     'https://mega.co.nz/*'
   ],
-  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'encryptedStream'],
+  capabilities: ['share', 'drive', 'account', 'file_ops', 'folderList', 'encryptedStream', 'refresh_link'],
   loginSpec: {
     methods: ['session', 'token', 'sessionJson'],
     secretKeys: ['sid', 'session', 'token'],
@@ -423,6 +472,7 @@ plugin.registerCloudProvider({
   resolveShare: resolveMegaShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
+  onRefreshDownloadLink: onRefreshDownloadLink,
   verifyAccount: verifyAccount,
   fetchQuota: fetchQuota,
   listDir: listDir,
