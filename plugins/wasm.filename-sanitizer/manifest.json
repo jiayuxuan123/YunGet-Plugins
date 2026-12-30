@@ -1,0 +1,14 @@
+{
+  "id": "wasm.filename-sanitizer",
+  "name": "文件名清洗与分卷识别",
+  "version": "1.0.0",
+  "level": "wasm",
+  "abiVersion": 1,
+  "entry": "plugin.wasm",
+  "capabilities": [],
+  "operations": [
+    "sanitizeFilename",
+    "detectVolumeGroup"
+  ],
+  "description": "纯计算 WASM 模块：清洗跨平台非法文件名字符、转义 Windows 保留名，并识别常见分卷压缩包组。"
+}

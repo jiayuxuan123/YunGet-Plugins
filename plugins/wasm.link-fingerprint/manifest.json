@@ -1,0 +1,17 @@
+{
+  "id": "wasm.link-fingerprint",
+  "name": "链接归一化与指纹计算",
+  "version": "1.0.0",
+  "level": "wasm",
+  "abiVersion": 1,
+  "entry": "plugin.wasm",
+  "capabilities": [
+    "http"
+  ],
+  "operations": [
+    "normalizeUrl",
+    "fingerprint",
+    "hostProbe"
+  ],
+  "description": "WASM 模块：规范化 URL（剥离追踪参数与锚点）、计算 SHA-256 指纹，并演示受 CapabilityGranter 管控的宿主调用。"
+}
