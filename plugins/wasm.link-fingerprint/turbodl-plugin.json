@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "2.0",
+  "id": "wasm.link-fingerprint",
+  "name": "链接归一化与指纹",
+  "description": "WASM 模块：规范化 URL（剥离追踪参数与锚点）、计算稳定 SHA-256 去重指纹。",
+  "version": "1.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/wasm.link-fingerprint",
+  "license": "MIT",
+  "category": "turbodl-hook",
+  "capabilities": [],
+  "protocols": [
+    "https"
+  ],
+  "permissions": [
+    "http"
+  ],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "wasm",
+    "pluginClass": "plugin.wasm"
+  },
+  "extensionPoints": [
+    "turbo.linkFingerprint"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

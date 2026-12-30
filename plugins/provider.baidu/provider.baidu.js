@@ -1,5 +1,5 @@
 plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
-plugin.defineMeta({ id: 'provider.baidu', name: '百度网盘', version: '2.1.0', author: 'YunGet' });
+plugin.defineMeta({ id: 'provider.baidu', name: '百度网盘', version: '2.1.1', author: 'YunGet' });
 
 var BAIDU_APP_VERSION = '13.15.4';
 var BAIDU_APP_UA = 'netdisk;13.15.4;piano;android-android;16;JSbridge4.4.0;jointBridge;1.1.0;';
@@ -460,11 +460,12 @@ function deleteTempPaths(cookie, bdstoken, targetPaths) {
 
 function resolveShare(args) {
   args = args || {};
-  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.passcode || '');
+  var pwdArg = args.password || args.passcode || args.pwd || '';
+  var info = extractShareInfo(args.url || args.shareId || '', pwdArg);
   if (!info && args.shareId) {
     var sid = String(args.shareId).trim();
     if (sid.length > 1 && sid.charAt(0) === '1') sid = sid.slice(1);
-    info = { shareId: sid, password: String(args.password || '').trim(), initialDir: '', rawUrl: 'https://pan.baidu.com/s/1' + sid };
+    info = { shareId: sid, password: String(pwdArg).trim(), initialDir: '', rawUrl: 'https://pan.baidu.com/s/1' + sid };
   }
   if (!info) throw new Error('未识别到有效的百度网盘分享链接');
   var cookie = resolveCookie(args);

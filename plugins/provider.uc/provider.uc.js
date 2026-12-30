@@ -1,5 +1,5 @@
 plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log', 'account', 'ui', 'storage'] });
-plugin.defineMeta({ id: 'provider.uc', name: 'UC网盘', version: '2.1.0', author: 'YunGet' });
+plugin.defineMeta({ id: 'provider.uc', name: 'UC网盘', version: '2.1.1', author: 'YunGet' });
 
 var API_BASE = 'https://pc-api.uc.cn';
 var SITE_ORIGIN = 'https://drive.uc.cn';
@@ -383,31 +383,50 @@ function pollTask(cookie, taskId) {
 
 function resolveShare(args) {
   args = args || {};
-  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.passcode || '');
+  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.passcode || args.pwd || '');
   if (!info && args.shareId) {
-    info = { shareId: String(args.shareId).trim(), password: String(args.password || '').trim(), rawUrl: 'https://drive.uc.cn/s/' + String(args.shareId).trim() };
+    info = { shareId: String(args.shareId).trim(), password: String(args.password || args.passcode || args.pwd || '').trim(), rawUrl: 'https://drive.uc.cn/s/' + String(args.shareId).trim() };
   }
   if (!info) throw new Error('未识别到有效的 UC 网盘分享链接');
   var cookie = resolveCookie(args);
-  var tokHeaders = baseHeaders(DESKTOP_UA, cookie, SITE_ORIGIN, SITE_REFERER);
-  tokHeaders['Content-Type'] = 'application/json;charset=UTF-8';
-  var tokRes = httpJson({
-    url: API_BASE + '/1/clouddrive/share/sharepage/token?pr=' + PR + '&fr=pc',
-    method: 'POST',
-    headers: tokHeaders,
-    body: JSON.stringify({ pwd_id: info.shareId, passcode: info.password, share_for_transfer: true })
-  });
-  var tr = tokRes.data || {};
-  var stoken = tr.data && tr.data.stoken ? String(tr.data.stoken) : '';
-  if ((tr.status !== 200 && tr.status !== 0 && tr.status !== undefined) || !stoken) {
-    throw new Error('UC 分享验证失败：' + friendlyUCMessage(tr.message));
+  var stoken = String(args.shareToken || args.stoken || '').trim();
+  var title = '';
+  function fetchShareToken() {
+    var tokHeaders = baseHeaders(DESKTOP_UA, cookie, SITE_ORIGIN, SITE_REFERER);
+    tokHeaders['Content-Type'] = 'application/json;charset=UTF-8';
+    var tokRes = httpJson({
+      url: API_BASE + '/1/clouddrive/share/sharepage/token?pr=' + PR + '&fr=pc',
+      method: 'POST',
+      headers: tokHeaders,
+      body: JSON.stringify({ pwd_id: info.shareId, passcode: info.password, share_for_transfer: true })
+    });
+    var tr = tokRes.data || {};
+    var nextTok = tr.data && tr.data.stoken ? String(tr.data.stoken) : '';
+    if ((tr.status !== 200 && tr.status !== 0 && tr.status !== undefined) || !nextTok) {
+      throw new Error('UC 分享验证失败：' + friendlyUCMessage(tr.message));
+    }
+    title = (tr.data && tr.data.title) || '';
+    return nextTok;
   }
-  var pdirFid = args.parentId ? String(args.parentId) : '0';
-  var detailUrl = API_BASE + '/1/clouddrive/transfer_share/detail?pr=' + PR + '&fr=pc&entry=ft&fetch_file_list=1&pwd_id=' +
-    encodeURIComponent(info.shareId) + '&stoken=' + encodeURIComponent(stoken) +
-    '&pdir_fid=' + encodeURIComponent(pdirFid) + '&_page=1&_size=100&_fetch_total=1&_sort=file_type:asc,file_name:asc';
-  var detRes = httpJson({ url: detailUrl, method: 'GET', headers: baseHeaders(DESKTOP_UA, cookie, FAST_ORIGIN, FAST_REFERER) });
+  if (!stoken) {
+    stoken = fetchShareToken();
+  }
+  var pdirFid = args.parentId ? String(args.parentId) : (args.dirId ? String(args.dirId) : '0');
+  function fetchShareDetail(tok) {
+    var detailUrl = API_BASE + '/1/clouddrive/transfer_share/detail?pr=' + PR + '&fr=pc&entry=ft&fetch_file_list=1&pwd_id=' +
+      encodeURIComponent(info.shareId) + '&stoken=' + encodeURIComponent(tok) +
+      '&pdir_fid=' + encodeURIComponent(pdirFid) + '&_page=1&_size=100&_fetch_total=1&_sort=file_type:asc,file_name:asc';
+    return httpJson({ url: detailUrl, method: 'GET', headers: baseHeaders(DESKTOP_UA, cookie, FAST_ORIGIN, FAST_REFERER) });
+  }
+  var detRes = fetchShareDetail(stoken);
   var ur = detRes.data || {};
+  if ((ur.status !== 200 && ur.status !== 0 && ur.status !== undefined) || !ur.data || !ur.data.list) {
+    if (args.shareToken || args.stoken) {
+      stoken = fetchShareToken();
+      detRes = fetchShareDetail(stoken);
+      ur = detRes.data || {};
+    }
+  }
   if (ur.status !== 200 && ur.status !== 0 && ur.status !== undefined) {
     throw new Error('UC 分享解析失败：' + friendlyUCMessage(ur.message));
   }
@@ -428,7 +447,7 @@ function resolveShare(args) {
       parentId: pdirFid
     });
   }
-  return { title: (tr.data && tr.data.title) || '', shareId: info.shareId, shareToken: stoken, items: items };
+  return { title: title, shareId: info.shareId, shareToken: stoken, items: items };
 }
 
 function getDownloadUrl(args) {
@@ -765,6 +784,7 @@ plugin.registerCloudProvider({
     credentialLabel: 'UC Cookie（需包含 __pus 与 __puus）'
   },
   resolveShare: resolveShare,
+  listShareDir: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
   onRefreshDownloadLink: onRefreshDownloadLink,

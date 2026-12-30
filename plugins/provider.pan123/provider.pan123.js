@@ -1,5 +1,5 @@
 plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
-plugin.defineMeta({ id: 'provider.pan123', name: '123云盘', version: '2.1.0', author: 'YunGet' });
+plugin.defineMeta({ id: 'provider.pan123', name: '123云盘', version: '2.1.1', author: 'YunGet' });
 
 var API_BASE = 'https://yun.123pan.cn';
 var DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0 Safari/537.36';
@@ -235,9 +235,10 @@ function httpJson(opts) {
 
 function resolveShare(args) {
   args = args || {};
-  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.sharePwd || '');
+  var pwdArg = args.password || args.passcode || args.pwd || args.sharePwd || '';
+  var info = extractShareInfo(args.url || args.shareId || '', pwdArg);
   if (!info && args.shareId) {
-    info = { shareId: String(args.shareId).trim(), password: String(args.password || '').trim(), rawUrl: 'https://www.123pan.com/s/' + String(args.shareId).trim() };
+    info = { shareId: String(args.shareId).trim(), password: String(pwdArg).trim(), rawUrl: 'https://www.123pan.com/s/' + String(args.shareId).trim() };
   }
   if (!info) throw new Error('未识别到有效的 123 云盘分享链接');
   var parentId = args.parentId ? String(args.parentId) : '0';

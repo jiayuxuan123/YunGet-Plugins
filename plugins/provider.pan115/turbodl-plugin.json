@@ -3,7 +3,7 @@
   "id": "provider.pan115",
   "name": "115网盘",
   "description": "115网盘 ABI v2 跨平台提供者插件：支持分享链接/口令解析、RSA+XOR 加密协议取链与账号验活。",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.pan115",
   "license": "MIT",

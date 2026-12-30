@@ -1,0 +1,30 @@
+{
+  "manifestVersion": "2.0",
+  "id": "wasm.filename-sanitizer",
+  "name": "文件名清洗与分卷识别",
+  "description": "纯计算 WASM 模块：清洗跨平台非法文件名字符、转义 Windows 保留名，并识别常见分卷压缩包组。",
+  "version": "1.0.0",
+  "author": "YunGet",
+  "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/wasm.filename-sanitizer",
+  "license": "MIT",
+  "category": "turbodl-hook",
+  "capabilities": [],
+  "protocols": [],
+  "permissions": [],
+  "turbodl": {
+    "apiMajor": 2,
+    "requiredApiVersion": "2.0.0"
+  },
+  "entry": {
+    "language": "wasm",
+    "pluginClass": "plugin.wasm"
+  },
+  "extensionPoints": [
+    "turbo.filenameSanitizer"
+  ],
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "services": []
+}

@@ -1,0 +1,17 @@
+{
+  "summary": "纯计算 WASM 文件名清洗与分卷压缩包识别模块",
+  "description": "在受限线性内存的 WebAssembly 沙盒中安全清洗跨平台非法字符、转义 Windows 保留文件名，并识别常见 rar/7z/zip 分卷压缩包组。",
+  "tags": [
+    "WASM",
+    "工具",
+    "文件名清洗",
+    "分卷识别"
+  ],
+  "minHostVersion": "26.12.30",
+  "changelog": "正式纳入官方签名扩展索引，支持 Windows 与 Android 端一键验签安装。",
+  "releasedAt": "2026-12-30T00:00:00Z",
+  "platforms": [
+    "windows",
+    "android"
+  ]
+}

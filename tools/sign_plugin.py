@@ -103,7 +103,7 @@ CATEGORY_ENUM = (
     # yung-support：提供「支持开发」页条目（P7）。
     "yung-support",
 )
-ENTRY_LANGUAGE_ENUM = ("kotlin", "js")
+ENTRY_LANGUAGE_ENUM = ("kotlin", "js", "wasm")
 
 #: 支持条目（manifest.supportEntries）的合法 kind，与 App 侧 SupportEntry.Kind 对齐。
 SUPPORT_ENTRY_KIND_ENUM = ("text", "image", "link", "copyable")
@@ -938,19 +938,19 @@ def _plugin_dir_for_script(plugin_dir: Path, manifest: dict):
     entry = manifest.get("entry") or {}
     language = entry.get("language")
     plugin_class = entry.get("pluginClass") or ""
-    if language not in ("js", "kotlin"):
+    if language not in ENTRY_LANGUAGE_ENUM:
         return None, language
     # 允许写成 "main.js" 或 "./main.js"；不接受跳出插件目录的路径
     relative = plugin_class.lstrip("./")
     if relative.startswith("/") or ".." in Path(relative).parts:
         raise ToolError("entry.pluginClass 不允许是绝对路径或包含 .. ：{0!r}".format(plugin_class))
-    expected_suffix = ".js" if language == "js" else ".jar"
+    expected_suffix = ".js" if language == "js" else (".wasm" if language == "wasm" else ".jar")
     if not relative.endswith(expected_suffix):
         raise ToolError(
             "{0} 插件的 entry.pluginClass 必须是插件目录内的{1}文件名（如 {2}），实际 {3!r}".format(
                 language,
-                "脚本" if language == "js" else "jar 包",
-                "parser.example-cloud.js" if language == "js" else "<id>.jar",
+                "脚本" if language == "js" else ("WASM 模块" if language == "wasm" else "jar 包"),
+                "parser.example-cloud.js" if language == "js" else ("plugin.wasm" if language == "wasm" else "<id>.jar"),
                 plugin_class,
             )
         )
@@ -998,6 +998,27 @@ def _build_version_entry(plugin_dir: Path, manifest: dict, market: dict, backend
                 )
             )
         script_permissions = extract_declared_permissions(script_text)
+    elif language == "wasm":
+        if len(data) < 8 or data[:4] != b"\x00asm":
+            raise ToolError(
+                "{0}：WASM 载荷魔数无效（期望 \\x00asm）".format(plugin_dir.name)
+            )
+        wasm_manifest_path = plugin_dir / "manifest.json"
+        if wasm_manifest_path.is_file():
+            wm = read_json(wasm_manifest_path)
+            if wm.get("id") and wm.get("id") != manifest["id"]:
+                raise ToolError(
+                    "{0}：manifest.json id（{1!r}）与 turbodl-plugin.json id（{2!r}）不一致".format(
+                        plugin_dir.name, wm.get("id"), manifest["id"]
+                    )
+                )
+            if wm.get("version") and wm.get("version") != version:
+                raise ToolError(
+                    "{0}：manifest.json version（{1!r}）与 turbodl-plugin.json version（{2!r}）不一致".format(
+                        plugin_dir.name, wm.get("version"), version
+                    )
+                )
+        script_permissions = list(manifest.get("permissions") or [])
 
     if previous and previous.get("sha256") and previous["sha256"] != digest and not allow_rebuild:
         raise ToolError(

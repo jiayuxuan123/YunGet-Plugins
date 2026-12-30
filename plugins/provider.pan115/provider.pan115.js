@@ -1,5 +1,5 @@
 plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'log', 'account', 'ui', 'storage'] });
-plugin.defineMeta({ id: 'provider.pan115', name: '115网盘', version: '2.1.0', author: 'YunGet' });
+plugin.defineMeta({ id: 'provider.pan115', name: '115网盘', version: '2.1.1', author: 'YunGet' });
 
 var DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 var PAN115_BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 115Browser/36.0.1';
@@ -485,9 +485,10 @@ function httpJson(opts) {
 
 function resolveShare(args) {
   args = args || {};
-  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.receiveCode || '');
+  var pwdArg = args.password || args.passcode || args.pwd || args.receiveCode || '';
+  var info = extractShareInfo(args.url || args.shareId || '', pwdArg);
   if (!info && args.shareId) {
-    info = { shareId: String(args.shareId).trim(), password: String(args.password || args.receiveCode || '').trim(), rawUrl: 'https://115cdn.com/s/' + String(args.shareId).trim() };
+    info = { shareId: String(args.shareId).trim(), password: String(pwdArg).trim(), rawUrl: 'https://115cdn.com/s/' + String(args.shareId).trim() };
   }
   if (!info) throw new Error('未识别到有效的 115 网盘分享链接');
   var cookie = resolveCookie(args);

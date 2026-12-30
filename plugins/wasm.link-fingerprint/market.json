@@ -1,0 +1,17 @@
+{
+  "summary": "WASM 链接归一化与稳定去重指纹模块",
+  "description": "去除 URL 追踪参数与锚点，在受限 WebAssembly 沙盒中生成跨端一致的稳定 SHA-256 链接去重指纹。",
+  "tags": [
+    "WASM",
+    "工具",
+    "去重",
+    "链接指纹"
+  ],
+  "minHostVersion": "26.12.30",
+  "changelog": "正式纳入官方签名扩展索引，支持 Windows 与 Android 端一键验签安装。",
+  "releasedAt": "2026-12-30T00:00:00Z",
+  "platforms": [
+    "windows",
+    "android"
+  ]
+}

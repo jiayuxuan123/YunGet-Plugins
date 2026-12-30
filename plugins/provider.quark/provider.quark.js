@@ -1,5 +1,5 @@
 plugin.requires({ abiMajor: 2, permissions: ['http', 'crypto', 'time', 'log', 'account', 'ui', 'storage'] });
-plugin.defineMeta({ id: 'provider.quark', name: '夸克网盘', version: '2.1.0', author: 'YunGet' });
+plugin.defineMeta({ id: 'provider.quark', name: '夸克网盘', version: '2.1.1', author: 'YunGet' });
 
 var API_SHARE = 'https://drive-h.quark.cn';
 var API_PC = 'https://drive-pc.quark.cn';
@@ -429,34 +429,53 @@ function requestDownload(payload, cookie, isGuest) {
 
 function resolveShare(args) {
   args = args || {};
-  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.passcode || '');
+  var info = extractShareInfo(args.url || args.shareId || '', args.password || args.passcode || args.pwd || '');
   if (!info && args.shareId) {
-    info = { shareId: String(args.shareId).trim(), password: String(args.password || '').trim(), rawUrl: 'https://pan.quark.cn/s/' + String(args.shareId).trim() };
+    info = { shareId: String(args.shareId).trim(), password: String(args.password || args.passcode || args.pwd || '').trim(), rawUrl: 'https://pan.quark.cn/s/' + String(args.shareId).trim() };
   }
   if (!info) throw new Error('未识别到有效的夸克分享链接');
   var cookie = resolveCookie(args);
-  var tokHeaders = { 'Content-Type': 'application/json', 'User-Agent': DESKTOP_UA, 'Referer': SITE_REFERER, 'Origin': SITE_ORIGIN };
-  if (cookie) tokHeaders['Cookie'] = cookie;
-  var tokRes = httpJson({
-    url: API_SHARE + '/1/clouddrive/share/sharepage/token?pr=' + PR + '&fr=pc',
-    method: 'POST',
-    headers: tokHeaders,
-    body: JSON.stringify({ pwd_id: info.shareId, passcode: info.password })
-  });
-  var tr = tokRes.data || {};
-  var stoken = tr.data && tr.data.stoken ? String(tr.data.stoken) : '';
-  if (!stoken) {
-    throw new Error('夸克提取分享令牌失败：' + (tr.message || '请核对提取码'));
+  var stoken = String(args.shareToken || args.stoken || '').trim();
+  var title = '';
+  function fetchShareToken() {
+    var tokHeaders = { 'Content-Type': 'application/json', 'User-Agent': DESKTOP_UA, 'Referer': SITE_REFERER, 'Origin': SITE_ORIGIN };
+    if (cookie) tokHeaders['Cookie'] = cookie;
+    var tokRes = httpJson({
+      url: API_SHARE + '/1/clouddrive/share/sharepage/token?pr=' + PR + '&fr=pc',
+      method: 'POST',
+      headers: tokHeaders,
+      body: JSON.stringify({ pwd_id: info.shareId, passcode: info.password })
+    });
+    var tr = tokRes.data || {};
+    var nextTok = tr.data && tr.data.stoken ? String(tr.data.stoken) : '';
+    if (!nextTok) {
+      throw new Error('夸克提取分享令牌失败：' + (tr.message || '请核对提取码'));
+    }
+    title = tr.data && tr.data.title ? String(tr.data.title) : '';
+    return nextTok;
   }
-  var title = tr.data && tr.data.title ? String(tr.data.title) : '';
-  var pdirFid = args.parentId ? String(args.parentId) : '0';
-  var detailUrl = API_SHARE + '/1/clouddrive/share/sharepage/detail?pr=' + PR + '&fr=pc&pwd_id=' +
-    encodeURIComponent(info.shareId) + '&stoken=' + encodeURIComponent(stoken) +
-    '&pdir_fid=' + encodeURIComponent(pdirFid) + '&force=0&_page=1&_size=100';
-  var detailHeaders = { 'User-Agent': DESKTOP_UA, 'Referer': SITE_REFERER, 'Origin': SITE_ORIGIN };
-  if (cookie) detailHeaders['Cookie'] = cookie;
-  var detRes = httpJson({ url: detailUrl, method: 'GET', headers: detailHeaders });
-  var list = (detRes.data && detRes.data.data && detRes.data.data.list) || [];
+  if (!stoken) {
+    stoken = fetchShareToken();
+  }
+  var pdirFid = args.parentId ? String(args.parentId) : (args.dirId ? String(args.dirId) : '0');
+  function fetchShareDetail(tok) {
+    var detailUrl = API_SHARE + '/1/clouddrive/share/sharepage/detail?pr=' + PR + '&fr=pc&pwd_id=' +
+      encodeURIComponent(info.shareId) + '&stoken=' + encodeURIComponent(tok) +
+      '&pdir_fid=' + encodeURIComponent(pdirFid) + '&force=0&_page=1&_size=100';
+    var detailHeaders = { 'User-Agent': DESKTOP_UA, 'Referer': SITE_REFERER, 'Origin': SITE_ORIGIN };
+    if (cookie) detailHeaders['Cookie'] = cookie;
+    return httpJson({ url: detailUrl, method: 'GET', headers: detailHeaders });
+  }
+  var detRes = fetchShareDetail(stoken);
+  var dd = detRes.data || {};
+  if ((dd.code && dd.code !== 0) || !dd.data || !dd.data.list) {
+    if (args.shareToken || args.stoken) {
+      stoken = fetchShareToken();
+      detRes = fetchShareDetail(stoken);
+      dd = detRes.data || {};
+    }
+  }
+  var list = (dd.data && dd.data.list) || [];
   var items = [];
   for (var i = 0; i < list.length; i++) {
     var f = list[i];
@@ -908,6 +927,7 @@ plugin.registerCloudProvider({
     credentialLabel: '夸克 Cookie（需包含 __pus 与 __puus）'
   },
   resolveShare: resolveShare,
+  listShareDir: resolveShare,
   getDownloadUrl: getDownloadUrl,
   getDownloadLink: getDownloadUrl,
   onRefreshDownloadLink: onRefreshDownloadLink,

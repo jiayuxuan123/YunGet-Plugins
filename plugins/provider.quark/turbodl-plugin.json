@@ -3,7 +3,7 @@
   "id": "provider.quark",
   "name": "夸克网盘",
   "description": "夸克网盘 ABI v2 跨平台提供者插件：支持分享链接解析、登录态免保存直链、临时转存回退清理与游客小文件直链。",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "author": "YunGet",
   "homepage": "https://github.com/jiayuxuan123/YunGet-Plugins/tree/main/plugins/provider.quark",
   "license": "MIT",
