@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T08:59:52Z",
+  "generatedAt": "2026-12-30T08:39:41Z",
   "source": {
     "id": "official",
     "name": "云取官方插件源",
@@ -1744,8 +1744,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.lanzou/provider.lanzou.js",
-          "sha256": "5e5c9bed8141738bae291eeecf9326ad2803f9928da8e443f76b0f2517b3de86",
-          "sizeBytes": 53794,
+          "sha256": "2d87e1eb30551676b28430af23281df07b6a405bf449fd10b8ab4e8d24f56838",
+          "sizeBytes": 57266,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -1754,7 +1754,7 @@
             "log",
             "account"
           ],
-          "signature": "DQObLrPVul7K0YhPC3v7XLkRwBCcOwuDMUYLUHbh68u/1e8nn6Eybh4hryt22tfH1R/p2c5jIJSSsv92Us1SCw==",
+          "signature": "W66i3/fD5VUMbYz794JVDucSILCrsfhzeWTY78RVd8hbsp0eksDv8jyZipUKiTaXweJskpeQaCO6hjpPFP+9CQ==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
@@ -2772,8 +2772,8 @@
           "version": "2.1.0",
           "releasedAt": "2026-12-28T00:00:00Z",
           "downloadUrl": "https://raw.githubusercontent.com/jiayuxuan123/YunGet-Plugins/main/plugins/provider.quark/provider.quark.js",
-          "sha256": "9b195731e73e34fe03b8627a5ec091d28866b27b905b1c6e69889a0a2765ba74",
-          "sizeBytes": 30586,
+          "sha256": "60d78bf7124b5eae873ae53b36459bb933dee27bb274a03dcfc516b549a5748b",
+          "sizeBytes": 36373,
           "minHostVersion": "26.12.28",
           "entryLanguage": "js",
           "permissions": [
@@ -2785,7 +2785,7 @@
             "ui",
             "storage"
           ],
-          "signature": "UbVFGuiAgSeEDK9yXbu6DAXXifWA2pJVSD7lMepyLGbmRxaV5uu9mjrk+co5VKjju0UVqbuWCm/TSGtp/+pBAA==",
+          "signature": "Lvq40+NU6kYOZp4J+hpK3iYtC/5egZxT6oM8s7fNDNPglqgApBsjqRmWc+WDlQorm34wmUCO5xeFZ2t2d9rdBQ==",
           "keyId": "official-2026",
           "changelog": "v26.12.29 全面精修：权限最小化与 manifest 对齐、配置面板持久化、蓝奏云/延迟转存与跨端兼容加固。",
           "manifest": {
